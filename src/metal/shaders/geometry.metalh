@@ -1,0 +1,420 @@
+#pragma once
+
+// Custom primitive intersectors, scene traversal, and shading-frame hit unpacking.
+
+struct Payload {
+    float time;
+    float2 uv;
+};
+struct Candidate {
+    bool accept [[accept_intersection]];
+    float t [[distance]];
+};
+float sphere_t(float3 o, float3 d, float radius, float near_t) {
+    float a = dot(d, d), center = -dot(o, d) / a;
+    float3 perp = o + center * d;
+    float det = (radius * radius - dot(perp, perp)) / a;
+    if (det < 0) return far_t;
+    float t = center - sqrt(det);
+    return t >= near_t ? t : center + sqrt(det);
+}
+float2 interval(float3 o, float3 d, float3 lo, float3 hi) {
+    float3 inv = 1.0f / select(d, copysign(float3(1e-30f), d), abs(d) < 1e-30f);
+    float3 a = (lo - o) * inv, b = (hi - o) * inv;
+    return float2(peak(min(a, b)), -peak(-max(a, b)));
+}
+
+float mandelbulb(float3 p, float power, int steps) {
+    float3 z = p;
+    float dr = 1, r = 0;
+    for (int i = 0; i < steps; ++i) {
+        r = length(z);
+        if (r > 2) return 0.5f * log(r) * r / dr;
+        if (r < 1e-8f) return -0.1f;
+        float a = acos(clamp(z.z / r, -1.0f, 1.0f)) * power, b = atan2(z.y, z.x) * power;
+        float m = pow(r, power - 1);
+        dr = m * power * dr + 1;
+        z = m * r * float3(sin(a) * cos(b), sin(a) * sin(b), cos(a)) + p;
+    }
+    return -1e-5f;
+}
+template <uint N> float eval_distance_field(constant Scene& s, GpuSdfObject obj, float3 p) {
+    float values[N];
+    for (uint i = 0; i <= obj.root_node; ++i) {
+        GpuSdfNode n = s.sdf_nodes[obj.node_offset + i];
+        float3 q = p - n.center_r.xyz;
+        float r = n.center_r.w;
+        switch (n.op) {
+        case SDF_SPHERE:
+            values[i] = length(q) - r;
+            break;
+        case SDF_BOX: {
+            float3 a = abs(q) - n.params.xyz;
+            values[i] = length(max(a, 0.0f)) + min(peak(a), 0.0f);
+            break;
+        }
+        case SDF_TORUS:
+            values[i] = length(float2(length(q.xz) - n.params.x, q.y)) - n.params.y;
+            break;
+        case SDF_PLANE:
+            values[i] = dot(q, n.params.xyz) + n.params.w;
+            break;
+        case SDF_MANDELBULB:
+            r = r > 0 ? r : 1;
+            values[i] =
+                mandelbulb(q / r, n.smooth_k > 1 ? n.smooth_k : 8, n.params.w > 0 ? int(min(n.params.w, 256.0f)) : 10) *
+                r;
+            break;
+        default: {
+            float a = values[n.left_idx], b = values[n.right_idx];
+            if (n.op == SDF_SUBTRACT)
+                values[i] = max(a, -b);
+            else if (n.op == SDF_INTERSECT)
+                values[i] = max(a, b);
+            else if (n.op == SDF_SMOOTH_UNION && n.smooth_k > 0) {
+                float h = saturate(0.5f + 0.5f * (b - a) / n.smooth_k);
+                values[i] = mix(b, a, h) - n.smooth_k * h * (1 - h);
+            } else
+                values[i] = min(a, b);
+        }
+        }
+    }
+    return values[obj.root_node];
+}
+float distance_field(constant Scene& s, GpuSdfObject obj, float3 p) {
+    return kHasLargeSdf ? eval_distance_field<256>(s, obj, p) : eval_distance_field<16>(s, obj, p);
+}
+
+float3 bezier(GpuHairCurve c, float u) {
+    float v = 1 - u;
+    return v * v * v * c.p0_r0.xyz + 3 * v * v * u * c.p1_v0.xyz + 3 * v * u * u * c.p2_v1.xyz +
+           u * u * u * c.p3_r1.xyz;
+}
+float3 tangent(GpuHairCurve c, float u) {
+    float3 a = c.p1_v0.xyz - c.p0_r0.xyz, b = c.p2_v1.xyz - c.p1_v0.xyz, d = c.p3_r1.xyz - c.p2_v1.xyz;
+    return unit(mix(mix(a, b, u), mix(b, d, u), u), unit(c.p3_r1.xyz - c.p0_r0.xyz));
+}
+
+// Intersect a tapered swept segment, including rounded ends at joins.
+float strand(float3 o, float3 d, float3 a, float3 b, float r0, float r1, float lo, thread float& u) {
+    // Shift the quadratic close to the strand to preserve subpixel radii.
+    float mid = dot(0.5f * (a + b) - o, d) / dot(d, d);
+    o += mid * d;
+    lo -= mid;
+    float3 v = b - a, w = o - a;
+    float inv = 1 / max(1e-20f, dot(v, v));
+    float x = dot(w, v) * inv, y = dot(d, v) * inv;
+    float3 p = w - x * v, q = d - y * v;
+    float r = mix(r0, r1, x), dr = (r1 - r0) * y;
+    float A = dot(q, q) - dr * dr, B = dot(p, q) - r * dr, C = dot(p, p) - r * r;
+    // Match the leading hemispheres of the CPU swept-segment joins, not internal spheres.
+    float t = sphere_t(w, d, r0, -far_t), end = sphere_t(o - b, d, r1, -far_t);
+    if (t < lo || x + y * t > 0) t = far_t;
+    u = 0;
+    if (end >= lo && end < t && x + y * end >= 1) {
+        t = end;
+        u = 1;
+    }
+    float det = B * B - A * C;
+    if (det >= 0 && abs(A) > 1e-15f) {
+        for (int sign = -1; sign <= 1; sign += 2) {
+            float test = (-B + sign * sqrt(det)) / A, f = x + y * test;
+            if (test >= lo && test < t && f >= 0 && f <= 1) {
+                t = test;
+                u = f;
+            }
+        }
+    }
+    return t + mid;
+}
+
+[[intersection(bounding_box, LU_TRAVERSAL_TAGS)]]
+Candidate sphere(float3 o [[origin]], float3 d [[direction]], float lo [[min_distance]], float hi [[max_distance]],
+                 uint id [[instance_id]], uint prim [[primitive_id]], ray_data Payload& payload [[payload]],
+                 constant Scene& s [[buffer(0)]]) {
+    object_ray(s, id, payload.time, o, d);
+    float t = sphere_t(o, d, 1, lo);
+    return {t >= lo && t < hi, t};
+}
+
+[[intersection(bounding_box, LU_TRAVERSAL_TAGS)]]
+Candidate rectangle(float3 o [[origin]], float3 d [[direction]], float lo [[min_distance]], float hi [[max_distance]],
+                    uint id [[instance_id]], uint prim [[primitive_id]], ray_data Payload& payload [[payload]],
+                    constant Scene& s [[buffer(0)]]) {
+    object_ray(s, id, payload.time, o, d);
+    if (abs(d.z) < 1e-12f) return {false, 0};
+    float t = -o.z / d.z;
+    return {t >= lo && t < hi && all(abs(o.xy + t * d.xy) <= 1), t};
+}
+
+[[intersection(bounding_box, LU_TRAVERSAL_TAGS)]]
+Candidate moving_triangle(float3 o [[origin]], float3 d [[direction]], float lo [[min_distance]],
+                          float hi [[max_distance]], uint id [[instance_id]], uint prim [[primitive_id]],
+                          ray_data Payload& payload [[payload]], constant Scene& s [[buffer(0)]]) {
+    object_ray(s, id, payload.time, o, d);
+    GpuTriangle tri = s.triangles[s.offsets[id].x + prim];
+    float3 a = s.vertices[tri.i0].pos_u.xyz, e = s.vertices[tri.i1].pos_u.xyz - a, f = s.vertices[tri.i2].pos_u.xyz - a;
+    float3 p = cross(d, f), q = cross(o - a, e);
+    float det = dot(p, e);
+    if (abs(det) < 1e-12f) return {false, 0};
+    float2 uv = float2(dot(p, o - a), dot(q, d)) / det;
+    float t = dot(q, f) / det;
+    bool ok = all(uv >= 0) && uv.x + uv.y <= 1 && t >= lo && t < hi;
+    if (ok) payload.uv = uv;
+    return {ok, t};
+}
+
+[[intersection(bounding_box, LU_TRAVERSAL_TAGS)]]
+Candidate sdf(float3 o [[origin]], float3 d [[direction]], float lo [[min_distance]], float hi [[max_distance]],
+              uint id [[instance_id]], uint prim [[primitive_id]], ray_data Payload& payload [[payload]],
+              constant Scene& s [[buffer(0)]]) {
+    object_ray(s, id, payload.time, o, d);
+    GpuSdfObject obj = s.sdf_objects[s.instances[id].shape_idx];
+    float2 bounds = interval(o, d, obj.bounds_min.xyz, obj.bounds_max.xyz);
+    float t = max(lo, bounds.x), scale = 1 / length(d);
+    for (uint i = 0; i < obj.max_steps && t <= bounds.y && t < hi; ++i) {
+        float distance = abs(distance_field(s, obj, o + d * t));
+        if (distance < 5e-5f) return {true, t};
+        t += distance * scale;
+    }
+    return {false, 0};
+}
+
+[[intersection(bounding_box, LU_TRAVERSAL_TAGS)]]
+Candidate hair(float3 o [[origin]], float3 d [[direction]], float lo [[min_distance]], float hi [[max_distance]],
+               uint id [[instance_id]], uint prim [[primitive_id]], ray_data Payload& payload [[payload]],
+               constant Scene& s [[buffer(0)]]) {
+    object_ray(s, id, payload.time, o, d);
+    uint2 offset = s.offsets[id];
+    uint count = 1u << offset.y, sub = prim & (count - 1);
+    GpuHairCurve c = s.hair_curves[offset.x + (prim >> offset.y)];
+    float u0 = float(sub) / count, u1 = float(sub + 1) / count;
+    float3 a = bezier(c, u0);
+    float ra = mix(c.p0_r0.w, c.p3_r1.w, u0), best = hi;
+    float3 e = c.p0_r0.xyz - 2 * c.p1_v0.xyz + c.p2_v1.xyz;
+    float3 f2 = c.p1_v0.xyz - 2 * c.p2_v1.xyz + c.p3_r1.xyz;
+    float error = max(length(e), length(f2));
+    float radius = max(1e-7f, min(c.p0_r0.w, c.p3_r1.w));
+    int steps = int(clamp(ceil(sqrt(error / (0.08f * radius)) / count), 1.0f, 256.0f));
+    for (int j = 1; j <= steps; ++j) {
+        float u = mix(u0, u1, float(j) / steps), f;
+        float3 b = bezier(c, u);
+        float rb = mix(c.p0_r0.w, c.p3_r1.w, u);
+        float t = strand(o, d, a, b, ra, rb, lo, f);
+        if (t < best) {
+            best = t;
+            payload.uv = float2(mix(u0, u1, (j - 1 + f) / steps), 0);
+        }
+        a = b;
+        ra = rb;
+    }
+    return {best < hi, best};
+}
+
+float3x3 surface_frame(float3 n, float3 du, float3 dv) {
+    float3 x = du - dot(n, du) * n;
+    if (dot(x, x) < 1e-16f) return frame(n);
+    x = normalize(x);
+    float3 y = cross(n, x);
+    return float3x3(x, dot(y, dv) < 0 ? -y : y, n);
+}
+struct Hit {
+    float t;
+    uint id, prim;
+    float3 p, ng, tangent;
+    float3x3 basis;
+    float2 uv;
+    float hair_v;
+};
+struct WfHit {
+    uint id, prim;
+    float t;
+    packed_float2 uv;
+};
+
+WfHit intersect_scene(World world, Table functions, Ray r, float lo, float hi, bool any_hit = false) {
+    WfHit miss = {LU_INVALID_INDEX, 0, hi, packed_float2(0)};
+    if (hi <= lo) return miss;
+    intersector<LU_TRAVERSAL_TAGS> query;
+    if (any_hit) query.accept_any_intersection(true);
+#if LU_NATIVE_CURVES
+    // The default geometry mask excludes curves even with curve_data in the query.
+    query.assume_geometry_type(kHasCustomShapes ? geometry_type::all : geometry_type::triangle | geometry_type::curve);
+    query.assume_curve_type(curve_type::round);
+    query.assume_curve_basis(curve_basis::bezier);
+#else
+    if (!kHasCustomShapes) query.assume_geometry_type(geometry_type::triangle);
+#endif
+    // Forced opacity skips triangle callbacks, not bounding-box intersections.
+    if (!kHasCustomShapes || !kHasAlphaMask) query.force_opacity(forced_opacity::opaque);
+    Payload payload = {r.time, float2(0)};
+    ray segment(r.o, r.d, lo, hi);
+    auto h = kHasCustomShapes ? query.intersect(segment, world, 0xff, functions, payload)
+                              : query.intersect(segment, world, 0xff);
+    if (h.type == intersection_type::none) return miss;
+    if (any_hit) return {h.instance_id, 0, 0, packed_float2(0)};
+#if LU_NATIVE_CURVES
+    // Metal round cubics can omit exit hits for rays starting inside a strand.
+    if (h.type == intersection_type::curve)
+        return {h.instance_id, h.primitive_id, h.distance, packed_float2(h.curve_parameter, 0)};
+#endif
+    float2 uv = !kHasCustomShapes || h.type == intersection_type::triangle ? h.triangle_barycentric_coord : payload.uv;
+    return {h.instance_id, h.primitive_id, h.distance, packed_float2(uv)};
+}
+
+bool occluded_opaque(World world, Table functions, Ray r, float hi, float lo = eps) {
+    return intersect_scene(world, functions, r, lo, hi, true).id != LU_INVALID_INDEX;
+}
+
+uint hit_primitive(constant Scene& s, WfHit h) {
+    uint2 offset = s.offsets[h.id];
+    // Native primitive IDs count whole curves. Only procedural hair has a nonzero split depth.
+    return offset.x + (kHasProceduralHair ? h.prim >> offset.y : h.prim);
+}
+
+float2 triangle_uv(GpuVertex a, GpuVertex b, GpuVertex c, float2 uv) {
+    float w = 1 - uv.x - uv.y;
+    return float2(a.pos_u.w * w + b.pos_u.w * uv.x + c.pos_u.w * uv.y,
+                  a.normal_v.w * w + b.normal_v.w * uv.x + c.normal_v.w * uv.y);
+}
+
+float3 sdf_normal(constant Scene& s, uint shape, float3 p) {
+    GpuSdfObject obj = s.sdf_objects[shape];
+    // 1e-3f step avoids float32 fast-math cancellation in SDF finite differences.
+    const float h_sdf = 1e-3f;
+    const float3 offsets[4] = {float3(1, -1, -1), float3(-1, -1, 1), float3(-1, 1, -1), float3(1, 1, 1)};
+    float3 gradient = 0;
+    for (uint k = 0; k < 4; ++k)
+        gradient += offsets[k] * distance_field(s, obj, p + offsets[k] * h_sdf);
+    return unit(gradient);
+}
+
+float strand_v(float3 ng, float3 d, float3 du) { return clamp(dot(ng, unit(cross(d, du), float3(0))), -1.0f, 1.0f); }
+
+// Alpha needs the same object-space parameterization as shading, but no frame or normal map.
+float2 unpack_alpha_uv(constant Scene& s, Ray r, WfHit h, float3 point) {
+    GpuInstance inst = s.instances[h.id];
+    if (inst.shape_type == SHAPE_TRIANGLE_MESH) {
+        GpuTriangle tri = s.triangles[hit_primitive(s, h)];
+        return triangle_uv(s.vertices[tri.i0], s.vertices[tri.i1], s.vertices[tri.i2], h.uv);
+    }
+    Transform m = transform_at(s, inst, r.time);
+    float3 p = m.inverse * (point - m.offset);
+    if (inst.shape_type == SHAPE_RECTANGLE) return p.xy * 0.5f + 0.5f;
+    if (kHasSdf && inst.shape_type == SHAPE_SDF) return latlong(sdf_normal(s, inst.shape_idx, p));
+    if ((LU_NATIVE_CURVES || kHasProceduralHair) && inst.shape_type == SHAPE_HAIR_CURVES) {
+        GpuHairCurve c = s.hair_curves[hit_primitive(s, h)];
+        float u = h.uv.x;
+        float v = strand_v(unit(p - bezier(c, u)), m.inverse * r.d, tangent(c, u));
+        return float2(u, 0.5f * (v + 1));
+    }
+    return latlong(unit(p));
+}
+
+Hit unpack_hit(constant Scene& s, Ray r, WfHit h, bool geometry_only = false) {
+    Hit hit = {};
+    hit.t = h.t;
+    hit.id = h.id;
+    if (hit.id == LU_INVALID_INDEX) return hit;
+    hit.p = r.o + r.d * hit.t;
+    GpuInstance inst = s.instances[hit.id];
+    Transform m = transform_at(s, inst, r.time);
+    float3 p = m.inverse * (hit.p - m.offset), ng, n, dpdu = 0, dpdv = 0;
+    uint prim = hit_primitive(s, h);
+    hit.prim = prim;
+    if (inst.shape_type == SHAPE_TRIANGLE_MESH) {
+        GpuTriangle tri = s.triangles[prim];
+        GpuVertex a = s.vertices[tri.i0], b = s.vertices[tri.i1], c = s.vertices[tri.i2];
+        ng = unit(cross(b.pos_u.xyz - a.pos_u.xyz, c.pos_u.xyz - a.pos_u.xyz));
+        if (!geometry_only) {
+            float2 uv = h.uv;
+            float w = 1 - uv.x - uv.y;
+            n = unit(a.normal_v.xyz * w + b.normal_v.xyz * uv.x + c.normal_v.xyz * uv.y, ng);
+            hit.uv = triangle_uv(a, b, c, uv);
+            if (kHasTangentWork) {
+                float2 st = float2(a.pos_u.w, a.normal_v.w);
+                float2 t1 = float2(b.pos_u.w, b.normal_v.w) - st, t2 = float2(c.pos_u.w, c.normal_v.w) - st;
+                float det = t1.x * t2.y - t1.y * t2.x;
+                if (abs(det) > 1e-12f) {
+                    float3 e1 = b.pos_u.xyz - a.pos_u.xyz, e2 = c.pos_u.xyz - a.pos_u.xyz;
+                    dpdu = (t2.y * e1 - t1.y * e2) / det;
+                    dpdv = (t1.x * e2 - t2.x * e1) / det;
+                }
+            }
+        }
+    } else if (inst.shape_type == SHAPE_RECTANGLE) {
+        n = ng = float3(0, 0, 1);
+        if (!geometry_only) hit.uv = p.xy * 0.5f + 0.5f;
+        dpdu.x = 1;
+        dpdv.y = 1;
+    } else if (kHasSdf && inst.shape_type == SHAPE_SDF) {
+        n = ng = sdf_normal(s, inst.shape_idx, p);
+        if (!geometry_only) hit.uv = latlong(n);
+    } else if ((LU_NATIVE_CURVES || kHasProceduralHair) && inst.shape_type == SHAPE_HAIR_CURVES) {
+        GpuHairCurve c = s.hair_curves[prim];
+        float u = h.uv.x;
+        n = ng = unit(p - bezier(c, u));
+        if (!geometry_only) {
+            dpdu = tangent(c, u);
+            hit.tangent = unit(m.linear * dpdu);
+            hit.hair_v = strand_v(ng, m.inverse * r.d, dpdu);
+            hit.uv = float2(u, 0.5f * (hit.hair_v + 1));
+        }
+    } else {
+        n = ng = unit(p);
+        if (!geometry_only) {
+            hit.uv = latlong(n);
+            dpdu = float3(-n.z, 0, n.x);
+            dpdv = cross(n, dpdu);
+        }
+    }
+    hit.ng = unit(transpose(m.inverse) * ng);
+    if (geometry_only) return hit;
+    n = unit(transpose(m.inverse) * n);
+    if (dot(n, hit.ng) < 0) n = -n;
+    // Preserve the analytic local axes for correlated CPU/GPU sampling on quadrics.
+    if (!kHasTangentWork && (inst.shape_type == SHAPE_TRIANGLE_MESH || inst.shape_type == SHAPE_RECTANGLE)) {
+        hit.basis = frame(n);
+        return hit;
+    }
+    float3 du = m.linear * dpdu, dv = m.linear * dpdv;
+    hit.basis = surface_frame(n, du, dv);
+    if (kHasTangentWork && inst.normal_tex_idx != LU_INVALID_INDEX && inst.normal_strength > 0) {
+        float3 local = texture_value(s, inst.normal_tex_idx, hit.uv, hit.p) * 2 - 1;
+        local.xy *= inst.normal_strength;
+        hit.basis = surface_frame(unit(hit.basis * local, n), du, dv);
+    }
+    return hit;
+}
+
+WfHit closest_raw(constant Scene& s, World world, Table functions, Ray r, float hi, thread Random& rng,
+                  float lo = eps) {
+    if (!kHasAlphaMask) return intersect_scene(world, functions, r, lo, hi);
+    for (;;) {
+        WfHit h = intersect_scene(world, functions, r, lo, hi);
+        if (h.id == LU_INVALID_INDEX) return h;
+        GpuInstance inst = s.instances[h.id];
+        uint mask = inst.alpha_tex_idx;
+        if (mask == LU_INVALID_INDEX && inst.material_idx != LU_INVALID_INDEX)
+            mask = s.materials[inst.material_idx].alpha_tex_idx;
+        if (mask == LU_INVALID_INDEX) return h;
+        float3 point = r.o + r.d * h.t;
+        float2 uv = unpack_alpha_uv(s, r, h, point);
+        if (random1(rng) < luma(texture_value(s, mask, uv, point))) return h;
+        lo = h.t + max(eps, abs(h.t) * 1.2e-7f);
+        if (lo >= hi) {
+            h.id = LU_INVALID_INDEX;
+            h.t = hi;
+            return h;
+        }
+    }
+}
+
+Hit closest(constant Scene& s, World world, Table functions, Ray r, float hi, thread Random& rng) {
+    return unpack_hit(s, r, closest_raw(s, world, functions, r, hi, rng), kVolumeOnly);
+}
+
+Hit intersect_geom_only(constant Scene& s, World world, Table functions, Ray r, float hi, thread Random& rng,
+                        float lo) {
+    return unpack_hit(s, r, closest_raw(s, world, functions, r, hi, rng, lo), true);
+}

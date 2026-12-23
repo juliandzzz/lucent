@@ -1,0 +1,105 @@
+#pragma once
+
+// Procedural noise, image textures, CIE 1931 spectral color, Cauchy dispersion, and HWSS.
+
+float fbm(float3 p, uint octaves) {
+    float sum = 0, weight = 1, total = 0;
+    for (uint j = 0; j < min(octaves, 24u); ++j) {
+        float3 t = fract(p);
+        t = t * t * t * (t * (6 * t - 15) + 10);
+        uint3 cell = uint3(int3(fmod(floor(p), 65536.0f)));
+        for (uint i = 0; i < 8; ++i) {
+            uint3 bit = (uint3(i) >> uint3(0, 1, 2)) & 1u;
+            uint3 c = (cell + bit) & 65535u;
+            float3 w = select(1 - t, t, bit != 0u);
+            sum += weight * w.x * w.y * w.z * float(hash32(c.x ^ hash32(c.y ^ hash32(c.z))) >> 8) * 0x1p-24f;
+        }
+        total += weight;
+        weight *= 0.5f;
+        p = p * 2.03f + float3(13.1f, 7.7f, 2.9f);
+    }
+    return sum / max(total, 1.0f);
+}
+float3 tap(constant Scene& s, GpuTexture tex, int2 i) {
+    int2 dim = int2(tex.width, tex.height);
+    if (tex.border_mode == BORDER_REPEAT)
+        i = (i + dim) % dim;
+    else if (tex.border_mode == BORDER_CLAMP)
+        i = clamp(i, int2(0), dim - 1);
+    else if (any(i < 0) || any(i >= dim))
+        return 0;
+    return s.texture_pixels[tex.pixel_offset + i.y * tex.width + i.x].xyz;
+}
+float3 texture_value(constant Scene& s, uint idx, float2 uv, float3 p) {
+    GpuTexture t = s.textures[idx];
+    uv *= float2(t.scale_u, t.scale_v);
+    if (t.type == TEX_CONSTANT) return t.color0.xyz;
+    if (t.type == TEX_CHECKERBOARD) {
+        bool2 odd = fmod(floor(uv), 2.0f) != 0;
+        return odd.x != odd.y ? t.color1.xyz : t.color0.xyz;
+    }
+    if (t.type == TEX_NOISE3D)
+        return mix(t.color0.xyz, t.color1.xyz, fbm(p * t.scale_u, t.color0.w > 0 ? uint(t.color0.w) : 4u));
+    if (!t.width || !t.height) return 0;
+    if (t.border_mode == BORDER_REPEAT)
+        uv = fract(uv);
+    else if (t.border_mode == BORDER_CLAMP)
+        uv = saturate(uv);
+    else if (any(uv < -1) || any(uv > 2))
+        return 0;
+    float2 xy = uv * float2(t.width, t.height) - 0.5f, f = fract(xy);
+    int2 a = int2(floor(xy));
+    return mix(mix(tap(s, t, a), tap(s, t, a + int2(1, 0)), f.x), mix(tap(s, t, a + int2(0, 1)), tap(s, t, a + 1), f.x),
+               f.y);
+}
+
+// Analytic CIE 1931 fits and Fraunhofer d/F/C dispersion, as in core/color.hpp.
+float gauss(float x, float mu, float s1, float s2) {
+    float t = (x - mu) * (x < mu ? s1 : s2);
+    return exp(-0.5f * t * t);
+}
+float3 wavelength_to_rgb(float lambda_nm) {
+    float x = 1.056f * gauss(lambda_nm, 599.8f, 0.0264f, 0.0323f) +
+              0.362f * gauss(lambda_nm, 442.0f, 0.0624f, 0.0374f) - 0.065f * gauss(lambda_nm, 501.1f, 0.0490f, 0.0382f);
+    float y = 0.821f * gauss(lambda_nm, 568.8f, 0.0213f, 0.0247f) + 0.286f * gauss(lambda_nm, 530.9f, 0.0613f, 0.0322f);
+    float z = 1.217f * gauss(lambda_nm, 437.0f, 0.0845f, 0.0278f) + 0.681f * gauss(lambda_nm, 459.0f, 0.0385f, 0.0725f);
+    float r = 3.2404542f * x - 1.5371385f * y - 0.4985314f * z;
+    float g = -0.9692660f * x + 1.8760108f * y + 0.0415560f * z;
+    float b = 0.0556434f * x - 0.2040259f * y + 1.0572252f * z;
+    return max(0.0f, float3(r, g, b)) * float3(2.10187144f, 3.20485173f, 3.38516579f);
+}
+float cauchy_ior(float nd, float abbe_vd, float lambda_nm) {
+    if (nd <= 1.0f || abbe_vd <= 1.0f || lambda_nm <= 0.0f) return nd;
+    constexpr float kInvD2 = 1.0f / (587.56f * 587.56f);
+    constexpr float kInvF2 = 1.0f / (486.13f * 486.13f);
+    constexpr float kInvC2 = 1.0f / (656.27f * 656.27f);
+    constexpr float kInvSpan = 1.0f / (kInvF2 - kInvC2);
+    float lam = clamp(lambda_nm, 360.0f, 780.0f);
+    float delta = ((nd - 1.0f) / abbe_vd) * (1.0f / (lam * lam) - kInvD2) * kInvSpan;
+    return max(1.0001f, nd + delta);
+}
+inline float hwss_lambda(float hero_nm, uint k) {
+    float shifted = (hero_nm - 380.0f) + float(k) * (370.0f * 0.25f);
+    return 380.0f + (shifted >= 370.0f ? shifted - 370.0f : shifted);
+}
+inline float3 hwss_rgb(float hero_nm, float4 spec_w, float4 spec_pdf) {
+    float denom = spec_pdf.x + spec_pdf.y + spec_pdf.z + spec_pdf.w;
+    if (!(denom > 0.0f)) return float3(0);
+    float3 c = float3(0);
+    if (spec_w.x > 0.0f) c += wavelength_to_rgb(hwss_lambda(hero_nm, 0u)) * spec_w.x;
+    if (spec_w.y > 0.0f) c += wavelength_to_rgb(hwss_lambda(hero_nm, 1u)) * spec_w.y;
+    if (spec_w.z > 0.0f) c += wavelength_to_rgb(hwss_lambda(hero_nm, 2u)) * spec_w.z;
+    if (spec_w.w > 0.0f) c += wavelength_to_rgb(hwss_lambda(hero_nm, 3u)) * spec_w.w;
+    return c / denom;
+}
+inline float3 hwss_mul(float lambda_nm, float4 spec_w, float4 spec_pdf) {
+    return (kHasSpectral && lambda_nm > 0.0f) ? hwss_rgb(lambda_nm, spec_w, spec_pdf) : float3(1);
+}
+inline bool hwss_collapsed(float4 spec_pdf) { return (spec_pdf.y + spec_pdf.z + spec_pdf.w) <= 0.0f; }
+inline void hwss_normalize(thread float4& spec_w, thread float4& spec_pdf) {
+    if (spec_pdf.x > 0.0f) {
+        float inv = 1.0f / spec_pdf.x;
+        spec_w *= inv;
+        spec_pdf *= inv;
+    }
+}

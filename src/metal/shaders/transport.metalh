@@ -1,0 +1,307 @@
+#pragma once
+
+#include "lucent/scene/hwss.h"
+
+// Transport shared by the megakernel and wavefront stages.
+
+float3 direct_light(constant Scene& s, World world, Table functions, constant GpuRenderParams& p, Vertex kind, Ray r,
+                    float3 point, uint medium, float lambda_nm, float4 spec_w, float4 spec_pdf, thread const Hit& h,
+                    thread const Surface& bsdf, float3x3 basis, thread Random& rng, thread WfLightQ& out_q,
+                    uint depth = 0) {
+    float pick = random1_at(rng, sobol::bounce(depth, sobol::Ticket));
+    vis::Trial trial{};
+    Direct light = light_sample_local(s, p, kind, r, point, medium, h, bsdf, basis, pick,
+                                      random2_at(rng, sobol::bounce(depth, sobol::Light)), out_q, trial);
+    float seps = mnee_origin_eps(point);
+    if (light.distance <= 2 * seps || light.pdf <= 0 || peak(light.le) <= 0) return 0;
+    float3 bent = 0;
+    if (kHasTransmissiveShadow && p.num_m06_nodes && kind != Vertex::Volume &&
+        s.lights[light.light_idx].type == LIGHT_DIRECTIONAL)
+        bent = eval_m06(s, world, functions, p, h, r, point, medium, lambda_nm, kind == Vertex::SubsurfaceExit, bsdf,
+                        basis, light, rng, depth == 1) *
+               hwss_mul(lambda_nm, spec_w, spec_pdf);
+    Evaluation e;
+    float3 spectral_eval = 0;
+    bool use_hwss_bsdf = false;
+    uint shadow_medium = medium;
+    if (kVolumeOnly || (kHasMedia && kind == Vertex::Volume)) {
+        e.pdf = medium_phase(cloud_phase(s.media[medium]), dot(r.d, light.wi));
+        e.value = e.pdf;
+    } else if (kHasSSS && kind == Vertex::SubsurfaceExit) {
+        e.pdf = dot(h.ng, light.wi) / pi;
+        e.value = e.pdf;
+    } else {
+        float3 wi = transpose(basis) * light.wi;
+        if (kHasSSS && bsdf.m->type == MAT_SUBSURFACE && wi.z * bsdf.wo.z <= 0) return bent;
+        bool mat_spec = (kHasWaveOptics && bsdf.m->type == MAT_WAVE_OPTICS) ||
+                        (kHasDielectric && bsdf.m->type == MAT_ROUGH_DIELECTRIC && bsdf.m->sss_dispersion.w > 1.0f);
+        if (kHasSpectral && lambda_nm > 0.0f && mat_spec) {
+            float denom = spec_pdf.x + spec_pdf.y + spec_pdf.z + spec_pdf.w;
+            if (!(denom > 0.0f)) return bent;
+            float pdf_acc = 0.0f;
+            for (uint kw = 0u; kw < 4u; ++kw) {
+                float pk = kw == 0u ? spec_pdf.x : (kw == 1u ? spec_pdf.y : (kw == 2u ? spec_pdf.z : spec_pdf.w));
+                if (pk <= 0.0f) continue;
+                float wk = kw == 0u ? spec_w.x : (kw == 1u ? spec_w.y : (kw == 2u ? spec_w.z : spec_w.w));
+                float lam_k = hwss_lambda(lambda_nm, kw);
+                Evaluation ek = evaluate(hwss_surface_at(bsdf, lam_k), wi, h.hair_v);
+                pdf_acc += pk * ek.pdf;
+                if (wk > 0.0f && ek.pdf > 0.0f && peak(ek.value) > 0.0f)
+                    spectral_eval += ek.value * wavelength_to_rgb(lam_k) * wk;
+            }
+            e.pdf = pdf_acc / denom;
+            spectral_eval /= denom;
+            if (e.pdf <= 0.0f || peak(spectral_eval) <= 0.0f) return bent;
+            use_hwss_bsdf = true;
+        } else {
+            e = evaluate(bsdf, wi, h.hair_v);
+        }
+        if (kHasMedia && dot(h.ng, r.d) * dot(h.ng, light.wi) > 0)
+            shadow_medium = on_side(p, s.instances[h.id], h.ng, light.wi);
+    }
+    if (!use_hwss_bsdf && (e.pdf <= 0 || peak(e.value) <= 0)) return bent;
+    float weight = light.delta ? 1 : mis(light.pdf, e.pdf);
+    float3 eval_val = use_hwss_bsdf ? spectral_eval : (e.value * hwss_mul(lambda_nm, spec_w, spec_pdf));
+    float3 value = eval_val * light.le * (weight / light.pdf);
+    uint caster_idx = LU_INVALID_INDEX;
+    float3 caster_hit_pos = 0;
+    float3 tr = visibility(s, world, functions, p, {point, light.wi, r.time}, light.distance - seps, shadow_medium,
+                           lambda_nm, rng, caster_idx, caster_hit_pos, seps);
+    if (vis_pilot(p) && peak(tr) > 0)
+        vis::observe(s.vis_cells, point - p.world_center_radius.xyz, vis::encode(trial, value), tr);
+    if (peak(tr) > 0) return bent + value * tr;
+    if (kHasTransmissiveShadow && caster_idx != LU_INVALID_INDEX && kind != Vertex::Volume)
+        return bent + eval_mnee(s, world, functions, p, h, r, point, medium, lambda_nm,
+                                kHasSSS && kind == Vertex::SubsurfaceExit, bsdf, basis, light, caster_idx,
+                                caster_hit_pos, rng) *
+                          hwss_mul(lambda_nm, spec_w, spec_pdf);
+    return bent;
+}
+
+float3 sky_radiance(constant Scene& s, constant GpuRenderParams& p, Ray r, float prev_pdf, float3 beta, WfLightQ prev_q,
+                    uint refract_chain_len = 0u) {
+    uint id = p.env_light_idx;
+    if (id < p.num_lights) {
+        GpuLight env = s.lights[id];
+        float weight = 1.0f;
+        if (prev_pdf > 0.0f && (refract_chain_len == 0u || (env.type == LIGHT_PHYSICAL_SKY && in_sun(env, r.d)))) {
+            float pdf = eval_prev_sky_pdf(s, p, prev_q, r.d);
+            weight = mis(prev_pdf, pdf);
+        }
+        return beta * environment(s, env, r.d) * weight;
+    }
+    return 0;
+}
+
+Surface shading_surface(constant Scene& s, thread const Hit& h, Ray r, float lambda_nm, thread float3x3& basis) {
+    uint material = s.instances[h.id].material_idx;
+    if (material == LU_INVALID_INDEX) return {};
+    bool hair_material = kHasHair && s.materials[material].type == MAT_HAIR;
+    basis = hair_material ? frame(unit(h.tangent, h.basis[0])) : h.basis;
+    return surface(s, h, transpose(basis) * (-r.d), lambda_nm);
+}
+
+// One splat per triangle stratum, gathered by its own pixel. Replay the unused
+// pinhole aperture pair; neither queues nor other pixels own this sample.
+float3 splat_p04(constant Scene& s, World world, Table functions, constant GpuRenderParams& p, uint2 xy, uint index,
+                 float time) {
+    Random rng = sampler_for(s, xy, index, p, p.sampler_kind == SAMPLER_SOBOL ? 0x48a4dcb3u : 0u);
+    random2(rng);
+    float2 uv = random2(rng);
+    random1(rng); // Do not reuse the shutter sample for stochastic visibility.
+    if (rng.kind == SAMPLER_SOBOL) rng.dim = sobol::Dimensions;
+    if (uv.x + uv.y > 1) uv = 1 - uv;
+    m06::Film film = p04_film(s.camera[0], float2(xy) + .5f - .5f * float2(p.width, p.height));
+    float3 D = unit(s.lights[0].dir_power.xyz), sum = 0;
+    for (uint id = 0; id < p.num_instances; ++id) {
+        if (!p04_receiver(s, id)) continue;
+        Transform receiver = transform_at(s, s.instances[id], time);
+        float3 plane = receiver.offset, normal = unit(transpose(receiver.inverse)[2]), origin;
+        float radius;
+        if (!m06::pixel_bounds(film, plane, normal, origin, radius)) continue;
+        for (uint i = 0u; i < p.num_m06_nodes;) {
+            GpuM06Node tree = s.m06_nodes[i];
+            GpuInstance inst = s.instances[tree.instance_idx];
+            device const GpuMaterial& mat = s.materials[inst.material_idx];
+            Transform xf = transform_at(s, inst, time);
+            float ior = mnee_dielectric_ior(mat, 0);
+            GpuM06Node node;
+            while (m06_next(s, xf, tree.end, i, origin, D, ior, radius, node)) {
+                if (!m06::owns(node.ownership, uv.x, uv.y)) continue;
+                float3 ng;
+                m06::Patch t = m06_leaf(s, node, xf, float3(0), ng);
+                if (!(dot(ng, D) > 0)) continue;
+                m06::Splat sample = m06::splat(t, D, 1 / ior, uv.x, uv.y, film, plane, normal);
+                if (!(sample.g > 0)) continue;
+                Ray ray = {film.eye, unit(sample.x - film.eye), time};
+                Hit h = closest(s, world, functions, ray, far_t, rng);
+                if (h.id != id) continue;
+                float3x3 basis;
+                Surface bsdf = shading_surface(s, h, ray, 0, basis);
+                sum += m06_path(s, world, functions, p, h, ray, sample.x, LU_INVALID_INDEX, 0, false, bsdf, basis, D,
+                                rng, node, t, ng, 1 / ior, false, {uv.x, uv.y, sample.g}, t.p + t.e * uv.x + t.f * uv.y,
+                                sample.w, sample.r);
+            }
+        }
+    }
+    return sum * s.lights[0].radiance.xyz;
+}
+
+float3 emission(constant Scene& s, constant GpuRenderParams& p, thread const Hit& h, thread const Surface& bsdf, Ray r,
+                float3 previous, float prev_pdf, float3 beta, WfLightQ prev_q) {
+    GpuInstance inst = s.instances[h.id];
+    if (inst.light_idx < p.num_lights && dot(h.ng, r.d) < 0) {
+        uint id = inst.light_idx;
+        GpuLight light = s.lights[id];
+        float weight = 1;
+        if (prev_pdf > 0) {
+            float pdf =
+                eval_prev_area_pdf(s, p, prev_q, id, transform_at(s, inst, r.time), previous, h.p, h.ng, h.prim);
+            weight = mis(prev_pdf, pdf);
+        }
+        return beta * intensity(s, light, h.uv) * weight;
+    } else if (inst.material_idx != LU_INVALID_INDEX && inst.light_idx == LU_INVALID_INDEX && dot(h.ng, r.d) < 0) {
+        uint tex = bsdf.m->emission_tex_idx;
+        return beta * (tex == LU_INVALID_INDEX ? bsdf.m->emission_const.xyz : texture_value(s, tex, h.uv, h.p));
+    }
+    return 0;
+}
+
+enum class Bounce { Dead, Scatter, Transmit, Inward };
+Bounce scatter_surface(thread Surface& bsdf, thread const Hit& h, Ray r, float3x3 basis, thread Random& rng, uint depth,
+                       thread float3& beta, thread float& prev_pdf, thread float& eta_scale, thread float& lambda_nm,
+                       thread float4& spec_w, thread float4& spec_pdf, thread float3& wi,
+                       ForkEvent event = ForkEvent::Ordinary, thread float* external = nullptr) {
+    float2 u = random2_at(rng, sobol::bounce(depth, sobol::Scatter));
+    float choice = random1_at(rng, sobol::bounce(depth, sobol::Coin));
+    Scatter bs;
+    if (kHasSpectral && kHasDielectric && lambda_nm > 0 && bsdf.m->type == MAT_DIELECTRIC &&
+        bsdf.m->sss_dispersion.w > 1 && !hwss_collapsed(spec_pdf)) {
+        const auto step = hwss_delta::sample({spec_w, spec_pdf}, lambda_nm, bsdf.wo, bsdf.color, bsdf.m->eta.x,
+                                             bsdf.m->sss_dispersion.w, choice, u.x);
+        if (peak(step.weight) <= 0) return Bounce::Dead;
+        spec_w = step.packet.w;
+        spec_pdf = step.packet.pdf;
+        lambda_nm = bsdf.lambda_nm = step.lambda_nm;
+        bsdf.eta = step.eta;
+        bs = {step.wi, step.weight, 0, true};
+    } else {
+        // Capture the scalar hero correction before the packet replaces the reverse density.
+        bs = sample_surface(bsdf, h.hair_v, u, choice, event, external);
+    }
+    if (peak(bs.weight) <= 0) return Bounce::Dead;
+    bool transmitted = bsdf.wo.z * bs.wi.z < 0 && bsdf.m->type != MAT_HAIR && bsdf.m->type != MAT_PHASE_HG;
+    bool smooth_spec = kHasSpectral && lambda_nm > 0.0f &&
+                       ((kHasWaveOptics && bsdf.m->type == MAT_WAVE_OPTICS) ||
+                        (kHasDielectric && bsdf.m->type == MAT_ROUGH_DIELECTRIC && bsdf.m->sss_dispersion.w > 1.0f));
+    if (smooth_spec) {
+        float alb_max = peak(bsdf.color);
+        float p_prev = spec_pdf.x + spec_pdf.y + spec_pdf.z + spec_pdf.w;
+        if (alb_max <= 0.0f || !(p_prev > 0.0f)) return Bounce::Dead;
+        float4 val4 = float4(0), pdf4 = float4(0);
+        for (uint kw = 0u; kw < 4u; ++kw) {
+            float pk = kw == 0u ? spec_pdf.x : (kw == 1u ? spec_pdf.y : (kw == 2u ? spec_pdf.z : spec_pdf.w));
+            if (pk <= 0.0f) continue;
+            Evaluation ek = evaluate(hwss_surface_at(bsdf, hwss_lambda(lambda_nm, kw)), bs.wi, h.hair_v);
+            float vk = peak(ek.value) / alb_max;
+            if (kw == 0u) {
+                val4.x = vk;
+                pdf4.x = ek.pdf;
+            } else if (kw == 1u) {
+                val4.y = vk;
+                pdf4.y = ek.pdf;
+            } else if (kw == 2u) {
+                val4.z = vk;
+                pdf4.z = ek.pdf;
+            } else {
+                val4.w = vk;
+                pdf4.w = ek.pdf;
+            }
+        }
+        spec_w *= val4;
+        spec_pdf *= pdf4;
+        if (!(spec_pdf.x > 0.0f)) return Bounce::Dead;
+        prev_pdf = (spec_pdf.x + spec_pdf.y + spec_pdf.z + spec_pdf.w) / p_prev;
+        hwss_normalize(spec_w, spec_pdf);
+        beta *= bsdf.color;
+    } else {
+        beta *= bs.weight;
+        prev_pdf = bs.delta ? 0 : bs.pdf;
+    }
+    wi = unit(basis * bs.wi);
+    if (kHasSSS && transmitted && bsdf.m->type == MAT_SUBSURFACE && dot(r.d, h.ng) < 0) {
+        return dot(wi, h.ng) < 0 ? Bounce::Inward : Bounce::Dead;
+    }
+    if (transmitted) eta_scale *= sq(bsdf.eta);
+    return transmitted ? Bounce::Transmit : Bounce::Scatter;
+}
+
+float3 exit_direction(float3 ng, thread Random& rng, thread float& prev_pdf) {
+    float2 xy = disk(random2(rng));
+    float cosine = root(1 - dot(xy, xy));
+    float3 wi = frame(ng) * float3(xy, cosine);
+    prev_pdf = cosine / pi;
+    return wi;
+}
+
+bool survive(constant GpuRenderParams& p, uint depth, thread Random& rng, float eta_scale, thread float3& beta,
+             float lambda_nm = 0.0f, float4 spec_w = float4(1), float4 spec_pdf = float4(1)) {
+    if (depth >= p.rr_start_depth) {
+        float3 w = hwss_mul(lambda_nm, spec_w, spec_pdf);
+        float w_peak = peak(w);
+        float rr_energy = (lambda_nm > 0.0f && hwss_collapsed(spec_pdf))
+                              ? (w_peak > 0.0f ? peak(beta * (w / w_peak)) * luma(w) : 0.0f)
+                              : peak(beta * w);
+        float survival = min(0.95f, rr_energy * eta_scale);
+        if (random1_at(rng, sobol::bounce(depth, sobol::Roulette)) >= survival) return false;
+        beta /= survival;
+    }
+    return true;
+}
+
+inline bool material_is_spectral(device const GpuMaterial& m) {
+    return (kHasWaveOptics && m.type == MAT_WAVE_OPTICS) ||
+           (kHasDielectric && (m.type == MAT_DIELECTRIC || m.type == MAT_ROUGH_DIELECTRIC) && m.sss_dispersion.w > 1);
+}
+
+bool primary_ray(constant Scene& s, uint2 xy, thread Random& rng, thread Ray& r, thread float& lambda_nm,
+                 thread float3& beta, thread float& rr_scale, thread float4& spec_w, thread float4& spec_pdf) {
+    float2 pixel = float2(xy) + random2_at(rng, sobol::Film);
+    float2 lens = random2_at(rng, sobol::Pupil);
+    float weight;
+    float time = random1_at(rng, sobol::Shutter);
+    float lam = kHasSpectral ? 380 + 370 * random1_at(rng, sobol::Wavelength) : 0;
+    float u_ghost = s.camera->ghost_intensity > 0 ? random1_at(rng, sobol::Ghost) : 0;
+    if (rng.kind == SAMPLER_SOBOL) rng.dim = sobol::Dimensions;
+    bool lens_spectral = kHasSpectral && s.camera->spectral_lens != 0;
+    if (!camera_ray(s, pixel, lens, time, lens_spectral ? lam : 0, u_ghost, r, weight, rr_scale)) return false;
+    beta = weight;
+    if (lens_spectral) {
+        lambda_nm = lam;
+        spec_w = float4(1.0f, 0.0f, 0.0f, 0.0f);
+        spec_pdf = float4(1.0f, 0.0f, 0.0f, 0.0f);
+    } else {
+        // Negative lambda_nm defers HWSS activation until a dispersive or wave-optics hit.
+        lambda_nm = -lam;
+        spec_w = float4(1.0f);
+        spec_pdf = float4(1.0f);
+    }
+    return true;
+}
+
+float sample_scale(constant GpuRenderParams& p, float3 color, float lambda_nm, float4 spec_w, float4 spec_pdf) {
+    if (p.firefly_clamp > 0) {
+        float metric = luma(color);
+        if (lambda_nm > 0 && hwss_collapsed(spec_pdf)) {
+            float3 w = hwss_rgb(lambda_nm, spec_w, spec_pdf);
+            metric = (color.x + color.y + color.z) / max(w.x + w.y + w.z, 1.0f);
+        }
+        if (metric > p.firefly_clamp) return p.firefly_clamp / metric;
+    }
+    return 1;
+}
+
+float3 finish_sample(constant GpuRenderParams& p, float3 color, float lambda_nm = 0,
+                     float4 spec_w = float4(1.0f, 0.0f, 0.0f, 0.0f), float4 spec_pdf = float4(1.0f, 0.0f, 0.0f, 0.0f)) {
+    return finite_rgb(color) ? color * sample_scale(p, color, lambda_nm, spec_w, spec_pdf) : float3(0);
+}

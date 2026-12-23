@@ -1,0 +1,490 @@
+#pragma once
+
+#include "lucent/scene/vis_cache.h"
+
+// Sky/environment, spherical-quad/mesh area light sampling, and per-vertex local light guiding.
+
+float mis(float a, float b) { return a > 0 ? 1 / (1 + sq(b / a)) : 0; }
+float3 intensity(constant Scene& s, GpuLight l, float2 uv) {
+    return l.tex_idx == LU_INVALID_INDEX ? l.radiance.xyz : l.radiance.xyz * texture_value(s, l.tex_idx, uv, float3(0));
+}
+// Sample solar cap, upper and lower hemispheres with overlapping support.
+constant float sun_prob = 0.4f, sky_prob = 0.5f, ground_prob = 1 - sun_prob - sky_prob;
+float solar_cap(GpuLight l) { return 2 * sq(sin(0.5f * clamp(l.dir_power.w, 1e-6f, pi / 2))); }
+bool in_sun(GpuLight l, float3 d) {
+    float3 delta = d - l.dir_power.xyz;
+    return dot(delta, delta) <= 2 * solar_cap(l);
+}
+float3 sky_direction(GpuLight l, float2 u) {
+    float phi = tau * u.y;
+    if (u.x < sun_prob) {
+        float h = solar_cap(l) * (u.x / sun_prob);
+        return frame(l.dir_power.xyz) * float3(root(h * (2 - h)) * float2(cos(phi), sin(phi)), 1 - h);
+    }
+    float y = u.x < sun_prob + sky_prob ? (u.x - sun_prob) / sky_prob : (u.x - 1) / ground_prob;
+    return polar(y, phi).xzy;
+}
+float air_mass(float y) { return 1 / sqrt(sq(max(y, 0.0f)) + 0.001f); }
+float3 environment(constant Scene& s, GpuLight l, float3 d) {
+    if (l.type != LIGHT_PHYSICAL_SKY) return intensity(s, l, latlong(d)) * l.radiance.w;
+    float3 sun = l.dir_power.xyz, sunlight = l.radiance.xyz * l.position_radius.w;
+    float3 irradiance = sunlight * (tau * solar_cap(l));
+    float mu = clamp(dot(d, sun), -1.0f, 1.0f);
+    float3 rayleigh = float3(0.058f, 0.135f, 0.33f);
+    float mie = 0.021f * clamp(l.radiance.w, 1.0f, 12.0f);
+    float3 optical_depth = rayleigh + mie;
+    float3 direct = exp(-optical_depth * air_mass(sun.y));
+    float3 scattering = 1 - exp(-optical_depth * air_mass(d.y));
+    float phase_r = 0.75f * (1 + mu * mu) / (2 * tau);
+    float phase_m = phase(mu, 0.78f);
+    float3 incident = irradiance * exp(optical_depth * (-0.5f * air_mass(sun.y))) * saturate(1 + 8 * sun.y);
+    float3 sky = incident * scattering * (rayleigh * phase_r + mie * phase_m) / optical_depth;
+    if (d.y >= 0) return in_sun(l, d) ? sky + sunlight * direct : sky;
+    float3 ground = l.position_radius.xyz / pi * (irradiance * direct * max(0.0f, sun.y) + incident * 0.1f);
+    return mix(sky, ground, smoothstep(0.0f, 1.0f, -d.y * 16));
+}
+float environment_pdf(constant Scene& s, constant GpuRenderParams& p, GpuLight l, float3 wi) {
+    if (l.type == LIGHT_PHYSICAL_SKY) {
+        float density = wi.y >= 0 ? sky_prob : ground_prob;
+        if (in_sun(l, wi)) density += sun_prob / solar_cap(l);
+        return density / tau;
+    }
+    if (!p.env_width || !p.env_height) return 1 / (2 * tau);
+    uint2 size = uint2(p.env_width, p.env_height);
+    uint2 i = min(uint2(latlong(wi) * float2(size)), size - 1);
+    float sine = length(wi.xz);
+    return sine > 0 ? s.env_pdf_table[i.y * p.env_width + i.x] / (tau * pi * sine) : 0;
+}
+
+// Spherical rectangle inversion (Ureña et al.). For distant or skewed
+// rectangles, use area sampling; evaluation uses the identical criterion.
+struct SphQuad {
+    float2 lo, hi, b;
+    float z, start, omega;
+};
+float spherical_integral(float x, float z, float2 b) {
+    float2 a = asin(clamp(b * (x / length(float2(x, z))), -1.0f, 1.0f));
+    return a.x + a.y;
+}
+SphQuad spherical_quad(Transform tr, float3 ref) {
+    float3 x = normalize(tr.linear[0]), y = normalize(tr.linear[1]);
+    float3 d = tr.offset - ref - tr.linear[0] - tr.linear[1];
+    SphQuad q = {};
+    q.z = abs(dot(d, cross(x, y)));
+    if (q.z < 1e-7f || abs(dot(x, y)) > 1e-5f) return q;
+    q.lo = float2(dot(d, x), dot(d, y));
+    q.hi = q.lo + 2 * float2(length(tr.linear[0]), length(tr.linear[1]));
+    q.b = float2(-q.lo.y / length(float2(q.lo.y, q.z)), q.hi.y / length(float2(q.hi.y, q.z)));
+    q.start = spherical_integral(q.lo.x, q.z, q.b);
+    float omega = spherical_integral(q.hi.x, q.z, q.b) - q.start;
+    if (omega > 1e-4f) q.omega = omega;
+    return q;
+}
+float2 sample_quad(SphQuad q, float2 u) {
+    if (q.omega == 0) return u;
+    float a = q.start + q.omega * u.x, f = q.b.y + q.b.x * cos(a), sn = sin(a);
+    float x = clamp(q.z * sn / sqrt(max(1e-30f, f * f + (sq(q.b.x) - 1) * sn * sn)), q.lo.x, q.hi.x);
+    float d = length(float2(x, q.z));
+    float h = mix(q.lo.y / length(float2(d, q.lo.y)), q.hi.y / length(float2(d, q.hi.y)), u.y);
+    float y = clamp(h * d / sqrt(max(1e-30f, 1 - h * h)), q.lo.y, q.hi.y);
+    return (float2(x, y) - q.lo) / (q.hi - q.lo);
+}
+float cap_width(Transform tr, float3 ref) {
+    float3 x = tr.linear[0], y = tr.linear[1], z = tr.linear[2];
+    float r2 = dot(x, x), tol = 1e-5f * r2;
+    if (abs(dot(y, y) - r2) > tol || abs(dot(z, z) - r2) > tol || abs(dot(x, y)) > tol || abs(dot(x, z)) > tol ||
+        abs(dot(y, z)) > tol)
+        return 0;
+    float3 d = tr.offset - ref;
+    float d2 = dot(d, d);
+    if (d2 < r2) return -1;
+    float sin2 = r2 / d2;
+    return sin2 / (1 + root(1 - sin2));
+}
+
+// For deforming instances the stored CDF remains a valid proposal; convert
+// each sampled triangle probability using its instantaneous transformed area.
+float area_pdf(constant Scene& s, GpuLight l, Transform tr, float3 ref, float3 point, float3 n, uint prim) {
+    float density;
+    if (l.type == LIGHT_AREA_RECT) {
+        float omega = spherical_quad(tr, ref).omega;
+        if (omega > 0) return 1 / omega;
+        density = 0.25f / length(cross(tr.linear[0], tr.linear[1]));
+    } else if (l.type == LIGHT_AREA_SPHERE) {
+        float width = cap_width(tr, ref);
+        if (width != 0) return width < 0 ? 1 / (2 * tau) : 1 / (tau * width);
+        float3x3 f = frame(unit(tr.inverse * (point - tr.offset)));
+        density = 1 / (2 * tau * length(cross(tr.linear * f[0], tr.linear * f[1])));
+    } else {
+        GpuTriangle tri = s.triangles[prim];
+        float3 v = s.vertices[tri.i0].pos_u.xyz;
+        float3 a = tr.linear * (s.vertices[tri.i1].pos_u.xyz - v), b = tr.linear * (s.vertices[tri.i2].pos_u.xyz - v);
+        uint i = l.cdf_offset + prim - l.tri_offset;
+        density = 2 * (s.mesh_light_cdfs[i + 1] - s.mesh_light_cdfs[i]) / length(cross(a, b));
+    }
+    float3 d = point - ref;
+    float c = abs(dot(unit(d), n));
+    return c > 0 ? density * dot(d, d) / c : 0;
+}
+struct Direct {
+    float3 wi, le;
+    float distance, pdf;
+    bool delta;
+    float3 light_pos, light_normal;
+    uint light_idx;
+};
+Direct light_sample(constant Scene& s, constant GpuRenderParams& p, float3 ref, float time, float pick, float2 u) {
+    uint id = cdf_sample(s.light_cdf, p.num_lights, pick).index;
+    GpuLight l = s.lights[id];
+    float prob = s.light_cdf[id + 1] - s.light_cdf[id];
+    if (l.type == LIGHT_POINT) {
+        float3 d = l.position_radius.xyz - ref;
+        if (dot(d, d) <= sq(eps)) return {};
+        return {normalize(d), l.radiance.xyz / (2 * tau * dot(d, d)),
+                length(d),    prob,
+                true,         l.position_radius.xyz,
+                float3(0),    id};
+    }
+    if (l.type == LIGHT_DIRECTIONAL)
+        return {unit(l.dir_power.xyz), l.radiance.xyz, far_t, prob, true, float3(0), float3(0), id};
+    if (l.type == LIGHT_ENVIRONMENT || l.type == LIGHT_PHYSICAL_SKY) {
+        float3 wi;
+        if (l.type == LIGHT_PHYSICAL_SKY)
+            wi = sky_direction(l, u);
+        else if (p.env_width && p.env_height) {
+            float2 uv = sample2d(s.env_marginal_cdf, s.env_cond_cdf, p.env_width, p.env_height, u);
+            wi = polar(cos(pi * clamp(uv.y, 1e-6f, 1 - 1e-6f)), tau * uv.x - pi).xzy;
+        } else
+            wi = polar(1 - 2 * u.x, tau * u.y);
+        return {wi, environment(s, l, wi), far_t, prob * environment_pdf(s, p, l, wi), false, float3(0), float3(0), id};
+    }
+    Transform tr = transform_at(s, s.instances[l.instance_idx], time);
+    float3 point, n;
+    float2 uv;
+    uint prim = 0;
+    if (l.type == LIGHT_AREA_RECT) {
+        uv = sample_quad(spherical_quad(tr, ref), u);
+        point = tr.offset + tr.linear * float3(2 * uv - 1, 0);
+        n = unit(transpose(tr.inverse) * float3(0, 0, 1));
+    } else if (l.type == LIGHT_AREA_SPHERE) {
+        float width = cap_width(tr, ref);
+        float3 local = polar(1 - 2 * u.x, tau * u.y);
+        if (width > 0) {
+            float h = u.x * width;
+            float3 d = tr.offset - ref;
+            float3 wi = frame(unit(d)) * float3(root(h * (2 - h)) * float2(cos(tau * u.y), sin(tau * u.y)), 1 - h);
+            float3 perp = cross(wi, d);
+            float t = dot(wi, d) - root(dot(tr.linear[0], tr.linear[0]) - dot(perp, perp));
+            local = unit(tr.inverse * (wi * t - d));
+        }
+        point = tr.offset + tr.linear * local;
+        n = unit(transpose(tr.inverse) * local);
+        uv = latlong(local);
+    } else {
+        Bin f = cdf_sample(s.mesh_light_cdfs + l.cdf_offset, l.tri_count, u.x);
+        prim = l.tri_offset + f.index;
+        GpuTriangle tri = s.triangles[prim];
+        GpuVertex a = s.vertices[tri.i0], b = s.vertices[tri.i1], c = s.vertices[tri.i2];
+        float r = sqrt(f.fraction), x = 1 - r, y = r * (1 - u.y), z = r * u.y;
+        float4 v = a.pos_u * x + b.pos_u * y + c.pos_u * z;
+        point = tr.offset + tr.linear * v.xyz;
+        n = unit(transpose(tr.inverse) * cross(b.pos_u.xyz - a.pos_u.xyz, c.pos_u.xyz - a.pos_u.xyz));
+        uv = float2(v.w, a.normal_v.w * x + b.normal_v.w * y + c.normal_v.w * z);
+    }
+    float3 d = point - ref;
+    if (dot(d, n) >= 0) return {};
+    return {unit(d), intensity(s, l, uv), length(d), prob * area_pdf(s, l, tr, ref, point, n, prim), false, point, n,
+            id};
+}
+
+enum class Vertex { Surface, Volume, SubsurfaceExit };
+
+using WfLightQ = vis::Replay;
+
+inline bool vis_pilot(constant GpuRenderParams& p) {
+    return kHasLocalLights && p.adaptive_epoch == LU_ADAPTIVE_BASE && vis::eligible(p.num_lights, p.local_light_cats);
+}
+
+inline float local_luma(float3 c) { return dot(c, float3(0.212671f, 0.715160f, 0.072169f)); }
+
+inline uint local_light_slot(constant GpuRenderParams& p, uint li) {
+    return (p.local_light_slot_map[li >> 2] >> ((li & 3u) * 8u)) & 0xFFu;
+}
+
+inline float eval_sky_local_pdf(GpuLight l, float3 wi, float q_d, float q_u, float q_g) {
+    float density = (wi.y >= 0.0f ? q_u : q_g) / tau;
+    if (in_sun(l, wi)) density += q_d / (tau * solar_cap(l));
+    return density;
+}
+
+inline float eval_prev_sky_pdf(constant Scene& s, constant GpuRenderParams& p, WfLightQ prev_q, float3 wi) {
+    uint id = p.env_light_idx;
+    GpuLight env = s.lights[id];
+    if (kHasLocalLights && p.local_light_cats >= 2u && id < 16u) {
+        uint sl = local_light_slot(p, id);
+        if (env.type == LIGHT_PHYSICAL_SKY && sl + 2u < 16u) {
+            return eval_sky_local_pdf(env, wi, prev_q.pdf(sl), prev_q.pdf(sl + 1u), prev_q.pdf(sl + 2u));
+        }
+        if (sl < 16u) return prev_q.pdf(sl) * environment_pdf(s, p, env, wi);
+    }
+    return (s.light_cdf[id + 1] - s.light_cdf[id]) * environment_pdf(s, p, env, wi);
+}
+
+inline float eval_prev_area_pdf(constant Scene& s, constant GpuRenderParams& p, WfLightQ prev_q, uint id, Transform tr,
+                                float3 ref, float3 pt, float3 n, uint prim) {
+    float cond = area_pdf(s, s.lights[id], tr, ref, pt, n, prim);
+    if (kHasLocalLights && p.local_light_cats >= 2u && id < 16u) {
+        uint sl = local_light_slot(p, id);
+        if (sl < 16u) return prev_q.pdf(sl) * cond;
+    }
+    return (s.light_cdf[id + 1] - s.light_cdf[id]) * cond;
+}
+
+float projected_quad_solid_angle(Transform tr, float3 ref, float3 n_eff, bool two_sided) {
+    if (two_sided) return spherical_quad(tr, ref).omega;
+    float3 c[4] = {
+        tr.offset + tr.linear * float3(-1, -1, 0) - ref,
+        tr.offset + tr.linear * float3(1, -1, 0) - ref,
+        tr.offset + tr.linear * float3(1, 1, 0) - ref,
+        tr.offset + tr.linear * float3(-1, 1, 0) - ref,
+    };
+    float3 poly[8];
+    int n_pts = 0;
+    for (int i = 0; i < 4; ++i) {
+        float3 a = c[i], b = c[(i + 1) & 3];
+        float da = dot(n_eff, a), db = dot(n_eff, b);
+        if (da >= 0.0f) poly[n_pts++] = a;
+        if ((da >= 0.0f) != (db >= 0.0f)) {
+            float denom = da - db;
+            if (abs(denom) > 1e-8f) poly[n_pts++] = a + (b - a) * (da / denom);
+        }
+    }
+    if (n_pts < 3) return 0.0f;
+    for (int i = 0; i < n_pts; ++i) {
+        float l = length(poly[i]);
+        if (l < 1e-7f) return 0.0f;
+        poly[i] /= l;
+    }
+    float acc = 0.0f;
+    for (int i = 0; i < n_pts; ++i) {
+        float3 a = poly[i], b = poly[(i + 1) % n_pts];
+        float3 cr = cross(a, b);
+        float sin_t = length(cr);
+        if (sin_t < 1e-7f) continue;
+        float ang = atan2(sin_t, dot(a, b));
+        acc += dot(n_eff, cr / sin_t) * ang;
+    }
+    return 0.5f * abs(acc);
+}
+
+Direct light_sample_cat(constant Scene& s, constant GpuRenderParams& p, uint id, uint sky_sub, float prob, float q_d,
+                        float q_u, float q_g, float3 ref, float time, float2 u) {
+    GpuLight l = s.lights[id];
+    if (l.type == LIGHT_POINT) {
+        float3 d = l.position_radius.xyz - ref;
+        if (dot(d, d) <= sq(eps)) return {};
+        return {normalize(d), l.radiance.xyz / (2 * tau * dot(d, d)),
+                length(d),    prob,
+                true,         l.position_radius.xyz,
+                float3(0),    id};
+    }
+    if (l.type == LIGHT_DIRECTIONAL)
+        return {unit(l.dir_power.xyz), l.radiance.xyz, far_t, prob, true, float3(0), float3(0), id};
+    if (l.type == LIGHT_PHYSICAL_SKY) {
+        float phi = tau * u.y;
+        float3 wi;
+        if (sky_sub == 0u) {
+            float h = solar_cap(l) * u.x;
+            float r = root(h * (2.0f - h));
+            wi = frame(unit(l.dir_power.xyz)) * float3(r * cos(phi), r * sin(phi), 1.0f - h);
+        } else {
+            float y = (sky_sub == 1u) ? u.x : (u.x - 1.0f);
+            float r = root(1.0f - y * y);
+            wi = float3(r * cos(phi), y, r * sin(phi));
+        }
+        return {wi, environment(s, l, wi), far_t, eval_sky_local_pdf(l, wi, q_d, q_u, q_g), false, float3(0), float3(0),
+                id};
+    }
+    if (l.type == LIGHT_ENVIRONMENT) {
+        float3 wi;
+        if (p.env_width && p.env_height) {
+            float2 uv = sample2d(s.env_marginal_cdf, s.env_cond_cdf, p.env_width, p.env_height, u);
+            wi = polar(cos(pi * clamp(uv.y, 1e-6f, 1 - 1e-6f)), tau * uv.x - pi).xzy;
+        } else
+            wi = polar(1 - 2 * u.x, tau * u.y);
+        return {wi, environment(s, l, wi), far_t, prob * environment_pdf(s, p, l, wi), false, float3(0), float3(0), id};
+    }
+    Transform tr = transform_at(s, s.instances[l.instance_idx], time);
+    float3 point, n;
+    float2 uv;
+    uint prim = 0;
+    if (l.type == LIGHT_AREA_RECT) {
+        uv = sample_quad(spherical_quad(tr, ref), u);
+        point = tr.offset + tr.linear * float3(2 * uv - 1, 0);
+        n = unit(transpose(tr.inverse) * float3(0, 0, 1));
+    } else if (l.type == LIGHT_AREA_SPHERE) {
+        float width = cap_width(tr, ref);
+        float3 local = polar(1 - 2 * u.x, tau * u.y);
+        if (width > 0) {
+            float h = u.x * width;
+            float3 d = tr.offset - ref;
+            float3 wi = frame(unit(d)) * float3(root(h * (2 - h)) * float2(cos(tau * u.y), sin(tau * u.y)), 1 - h);
+            float3 perp = cross(wi, d);
+            float t = dot(wi, d) - root(dot(tr.linear[0], tr.linear[0]) - dot(perp, perp));
+            local = unit(tr.inverse * (wi * t - d));
+        }
+        point = tr.offset + tr.linear * local;
+        n = unit(transpose(tr.inverse) * local);
+        uv = latlong(local);
+    } else {
+        Bin f = cdf_sample(s.mesh_light_cdfs + l.cdf_offset, l.tri_count, u.x);
+        prim = l.tri_offset + f.index;
+        GpuTriangle tri = s.triangles[prim];
+        GpuVertex a = s.vertices[tri.i0], b = s.vertices[tri.i1], c = s.vertices[tri.i2];
+        float r = sqrt(f.fraction), x = 1 - r, y = r * (1 - u.y), z = r * u.y;
+        float4 v = a.pos_u * x + b.pos_u * y + c.pos_u * z;
+        point = tr.offset + tr.linear * v.xyz;
+        n = unit(transpose(tr.inverse) * cross(b.pos_u.xyz - a.pos_u.xyz, c.pos_u.xyz - a.pos_u.xyz));
+        uv = float2(v.w, a.normal_v.w * x + b.normal_v.w * y + c.normal_v.w * z);
+    }
+    float3 d = point - ref;
+    if (dot(d, n) >= 0) return {};
+    return {unit(d), intensity(s, l, uv), length(d), prob * area_pdf(s, l, tr, ref, point, n, prim), false, point, n,
+            id};
+}
+
+float3 eval_local_response(constant Scene& s, Vertex kind, Ray r, uint medium, thread const Hit& h,
+                           thread const Surface& bsdf, float3x3 basis, float3 w) {
+    if (kVolumeOnly || (kHasMedia && kind == Vertex::Volume)) {
+        float ph = medium_phase(cloud_phase(s.media[medium]), dot(r.d, w));
+        return float3(ph);
+    }
+    if (kHasSSS && kind == Vertex::SubsurfaceExit) {
+        float c = dot(h.ng, w);
+        return c > 0.0f ? float3(c / pi) : float3(0);
+    }
+    float3 wi = transpose(basis) * w;
+    if (kHasSSS && bsdf.m->type == MAT_SUBSURFACE && wi.z * bsdf.wo.z <= 0.0f) return float3(0);
+    Evaluation e = evaluate(bsdf, wi, h.hair_v);
+    return (e.pdf > 0.0f && peak(e.value) > 0.0f) ? e.value : float3(0);
+}
+
+Direct light_sample_local(constant Scene& s, constant GpuRenderParams& p, Vertex kind, Ray r, float3 point, uint medium,
+                          thread const Hit& h, thread const Surface& bsdf, float3x3 basis, float pick, float2 u,
+                          thread WfLightQ& out_q, thread vis::Trial& trial) {
+    if (!kHasLocalLights || !vis::eligible(p.num_lights, p.local_light_cats)) {
+        return light_sample(s, p, point, r.time, pick, u);
+    }
+    uint n_lights = p.num_lights;
+    uint J = p.local_light_cats;
+    float g[18];
+    float score[18];
+    uchar cat_light[18];
+    uchar cat_sub[18];
+    uchar cat_slot[18];
+
+    bool two_sided = (kVolumeOnly || (kHasMedia && kind == Vertex::Volume));
+    float3 n_eff = h.basis[2];
+    float rho = 1.0f;
+    if (kHasSSS && kind == Vertex::SubsurfaceExit) {
+        n_eff = h.ng;
+        rho = 1.0f;
+    } else if (!two_sided) {
+        if (dot(n_eff, -r.d) < 0.0f) n_eff = -n_eff;
+        uint mt = bsdf.m->type;
+        two_sided = (mt == MAT_WAVE_OPTICS || mt == MAT_ROUGH_DIELECTRIC || mt == MAT_SUBSURFACE || mt == MAT_HAIR ||
+                     mt == MAT_PHASE_HG ||
+                     ((mt == MAT_PRINCIPLED || (kHasFabric && mt == MAT_FABRIC)) && bsdf.m->k_extra.y > 0.0f));
+        rho = max(local_luma(bsdf.color), 0.05f);
+    }
+
+    uint j = 0u;
+    float sum_s = 0.0f;
+    for (uint li = 0u; li < n_lights; ++li) {
+        GpuLight l = s.lights[li];
+        float p_g = s.light_cdf[li + 1u] - s.light_cdf[li];
+        uint sl = local_light_slot(p, li);
+        if (l.type == LIGHT_PHYSICAL_SKY) {
+            float3 sun = unit(l.dir_power.xyz);
+            float s_d = max(
+                0.0f, local_luma(eval_local_response(s, kind, r, medium, h, bsdf, basis, sun) * p.sky_sun_direct.xyz));
+            float cu = two_sided ? 0.5f : 0.5f * (1.0f + n_eff.y);
+            float cg = two_sided ? 0.5f : 0.5f * (1.0f - n_eff.y);
+            float s_u = max(0.0f, rho * p.sky_hemi_means.x * cu);
+            float s_g = max(0.0f, rho * p.sky_hemi_means.y * cg);
+            float g_sub[3] = {p_g * 0.4f, p_g * 0.5f, p_g * 0.1f};
+            float s_sub[3] = {s_d, s_u, s_g};
+            for (uint k = 0u; k < 3u; ++k) {
+                g[j] = g_sub[k];
+                score[j] = finite_f(s_sub[k]) ? s_sub[k] : 0.0f;
+                sum_s += score[j];
+                cat_light[j] = uchar(li);
+                cat_sub[j] = uchar(k);
+                cat_slot[j] = uchar(sl + k);
+                ++j;
+            }
+            continue;
+        }
+        float sc = 0.0f;
+        if (l.type == LIGHT_POINT) {
+            float3 d = l.position_radius.xyz - point;
+            float r2 = max(dot(d, d), 1e-6f);
+            float3 w = d * rsqrt(r2);
+            sc = max(0.0f, local_luma(eval_local_response(s, kind, r, medium, h, bsdf, basis, w) * l.radiance.xyz) /
+                               (2.0f * tau * r2));
+        } else if (l.type == LIGHT_DIRECTIONAL) {
+            float3 w = unit(l.dir_power.xyz);
+            sc = max(0.0f, local_luma(eval_local_response(s, kind, r, medium, h, bsdf, basis, w) * l.radiance.xyz));
+        } else if (l.type == LIGHT_ENVIRONMENT) {
+            sc = max(0.0f, rho * p.sky_sun_direct.w);
+        } else if (l.type == LIGHT_AREA_RECT) {
+            Transform tr = transform_at(s, s.instances[l.instance_idx], r.time);
+            float3 nl = unit(transpose(tr.inverse) * float3(0, 0, 1));
+            if (dot(point - tr.offset, nl) > 0.0f) {
+                float c_sa = projected_quad_solid_angle(tr, point, n_eff, two_sided);
+                sc = max(0.0f, rho * local_luma(l.radiance.xyz) * c_sa / pi);
+            }
+        } else if (l.type == LIGHT_AREA_SPHERE) {
+            Transform tr = transform_at(s, s.instances[l.instance_idx], r.time);
+            float3 to_c = tr.offset - point;
+            float r2 = max(dot(to_c, to_c), 1e-6f);
+            float3 axis = to_c * rsqrt(r2);
+            float cos_c = two_sided ? 0.5f : max(0.0f, dot(n_eff, axis));
+            float det_m = abs(dot(tr.linear[0], cross(tr.linear[1], tr.linear[2])));
+            float a_proj = pi * det_m * length(tr.inverse * axis);
+            sc = max(0.0f, rho * local_luma(l.radiance.xyz) * min(a_proj / r2, pi) * cos_c / pi);
+        } else {
+            float4 gb = s.instances[l.instance_idx].bound;
+            float3 to_c = gb.xyz - point;
+            float r2 = max(dot(to_c, to_c), gb.w * gb.w + 1e-4f);
+            float cos_c = two_sided ? 0.5f : max(0.15f, dot(n_eff, to_c * rsqrt(r2)));
+            sc = max(0.0f, rho * local_luma(l.radiance.xyz) * min(l.area / r2, pi) * cos_c / pi);
+        }
+        g[j] = p_g;
+        score[j] = finite_f(sc) ? sc : 0.0f;
+        sum_s += score[j];
+        cat_light[j] = uchar(li);
+        cat_sub[j] = 0;
+        cat_slot[j] = uchar(sl);
+        ++j;
+    }
+
+    float inv_s = (sum_s > 0.0f && finite_f(sum_s)) ? (1.0f / sum_s) : 0.0f;
+    uint normal = kind == Vertex::Volume ? 6u : vis::face(n_eff);
+    device GpuVisCell* cell = nullptr;
+    if (p.adaptive_epoch != LU_UNIFORM) cell = s.vis_cells + vis::index(point - p.world_center_radius.xyz, normal);
+    auto draw = vis::select(J, g, score, inv_s, cat_slot, pick, out_q,
+                            p.adaptive_epoch == LU_ADAPTIVE_REFINEMENT ? cell : nullptr);
+    if (p.adaptive_epoch == LU_ADAPTIVE_BASE) trial = vis::visit(*cell, normal, draw, inv_s);
+    uint lid = uint(cat_light[draw.category]);
+    uint sub = uint(cat_sub[draw.category]);
+    float cat_prob = draw.probability;
+    float q_d = 0.0f, q_u = 0.0f, q_g = 0.0f;
+    if (s.lights[lid].type == LIGHT_PHYSICAL_SKY) {
+        uint sl = local_light_slot(p, lid);
+        q_d = out_q.pdf(sl);
+        q_u = out_q.pdf(sl + 1u);
+        q_g = out_q.pdf(sl + 2u);
+    }
+    return light_sample_cat(s, p, lid, sub, cat_prob, q_d, q_u, q_g, point, r.time, u);
+}

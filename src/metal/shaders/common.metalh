@@ -1,0 +1,252 @@
+#pragma once
+
+#include "lucent/core/sobol.h"
+#include "lucent/scene/gpu_types.h"
+
+constant float pi = M_PI_F, tau = 2.0f * M_PI_F, eps = 1e-4f;
+constant float far_t = 1e20f;
+
+constant bool kHasMedia [[function_constant(0)]];
+constant bool kHasProceduralCloud [[function_constant(1)]];
+constant bool kHasSSS [[function_constant(2)]];
+constant bool kHasRealisticLens [[function_constant(3)]];
+constant bool kHasHair [[function_constant(4)]];
+constant bool kHasSpectral [[function_constant(5)]];
+constant bool kHasCustomShapes [[function_constant(6)]];
+constant bool kHasSdf [[function_constant(7)]];
+constant bool kHasAnalyticCloud [[function_constant(8)]];
+constant bool kVolumeOnly [[function_constant(9)]];
+constant bool kHasRoughDiffuse [[function_constant(10)]];
+constant bool kHasMicrograin [[function_constant(11)]];
+constant bool kHasWaveOptics [[function_constant(12)]];
+constant bool kHasAlphaMask [[function_constant(13)]];
+constant bool kHasTangentWork [[function_constant(14)]];
+constant bool kHasIridescent [[function_constant(15)]];
+constant bool kHasDielectric [[function_constant(16)]];
+constant bool kHasExitPupil [[function_constant(17)]];
+constant bool kHasSimple [[function_constant(18)]];
+constant bool kHasComplex [[function_constant(19)]];
+constant bool kHasProceduralHair [[function_constant(20)]];
+constant bool kHasLargeSdf [[function_constant(21)]];
+constant bool kHasTransmissiveShadow [[function_constant(22)]];
+constant bool kHasFacetBeams [[function_constant(24)]];
+constant bool kHasLocalLights [[function_constant(25)]];
+constant bool kHasFabric [[function_constant(26)]];
+constant bool kHasHeterogeneousMedia [[function_constant(27)]];
+
+// Identical binding for traversal callbacks and the main compute kernel.
+struct Scene {
+    device const GpuInstance* instances [[id(0)]];
+    device const GpuVertex* vertices [[id(1)]];
+    device const GpuTriangle* triangles [[id(2)]];
+    device const GpuMaterial* materials [[id(3)]];
+    device const GpuTexture* textures [[id(4)]];
+    device const float4* texture_pixels [[id(5)]];
+    device const GpuLight* lights [[id(6)]];
+    device const float* mesh_light_cdfs [[id(7)]];
+    device const float* env_marginal_cdf [[id(8)]];
+    device const float* env_cond_cdf [[id(9)]];
+    device const float* env_pdf_table [[id(10)]];
+    device const GpuMedium* media [[id(11)]];
+    device const GpuVolumeGridDesc* volume_grids [[id(12)]];
+    device const float* volume_voxels [[id(13)]];
+    device const GpuSdfNode* sdf_nodes [[id(14)]];
+    device const GpuSdfObject* sdf_objects [[id(15)]];
+    device const GpuHairCurve* hair_curves [[id(16)]];
+    device const GpuLensElement* lens_elements [[id(17)]];
+    device const float* bokeh_marginal_cdf [[id(18)]];
+    device const float* bokeh_cond_cdf [[id(19)]];
+    device const GpuAnimatedTransform* animated_transforms [[id(20)]];
+    device const GpuCamera* camera [[id(21)]];
+    device const uint2* offsets [[id(22)]];
+    device const float* light_cdf [[id(23)]];
+    device const float* volume_macro_majorants [[id(24)]];
+    array<texture3d<float>, 8> cloud_textures [[id(25)]];
+    device const float4* exit_pupils [[id(33)]];
+    device const GpuFacetPlane* facet_planes [[id(34)]];
+    device const GpuFacetBeam* facet_beams [[id(35)]];
+    device const uint* facet_grid_offsets [[id(36)]];
+    device const uint* facet_grid_indices [[id(37)]];
+    device const GpuM06Node* m06_nodes [[id(38)]];
+    device const sobol::Tables* sobol_tables [[id(39)]];
+    device GpuVisCell* vis_cells [[id(40)]];
+    device const float* volume_macro_minorants [[id(41)]];
+};
+#if LU_NATIVE_CURVES
+#define LU_TRAVERSAL_TAGS triangle_data, curve_data, instancing
+#else
+#define LU_TRAVERSAL_TAGS triangle_data, instancing
+#endif
+using Table = intersection_function_table<LU_TRAVERSAL_TAGS>;
+using World = instance_acceleration_structure;
+
+float sq(float x) { return x * x; }
+float root(float x) { return sqrt(max(0.0f, x)); }
+float peak(float3 c) { return max(c.x, max(c.y, c.z)); }
+// Fast math can fold isfinite away; test IEEE-754 exponent bits directly.
+bool finite_rgb(float3 c) { return all((as_type<uint3>(c) & 0x7f800000u) != 0x7f800000u); }
+inline bool finite_f(float x) { return (as_type<uint>(x) & 0x7f800000u) != 0x7f800000u; }
+float luma(float3 c) { return dot(c, float3(0.2126f, 0.7152f, 0.0722f)); }
+float3 unit(float3 v, float3 fallback = float3(0, 0, 1)) { return dot(v, v) > 1e-20f ? normalize(v) : fallback; }
+float3x3 frame(float3 n) {
+    float s = copysign(1.0f, n.z), a = -1.0f / (s + n.z), b = n.x * n.y * a;
+    return float3x3(float3(1 + s * n.x * n.x * a, s * b, -s * n.x), float3(b, s + n.y * n.y * a, -n.y), n);
+}
+float3 polar(float z, float phi) { return float3(root(1 - z * z) * float2(cos(phi), sin(phi)), z); }
+float2 latlong(float3 d) { return float2((atan2(d.z, d.x) + pi) / tau, acos(clamp(d.y, -1.0f, 1.0f)) / pi); }
+float2 disk(float2 u) {
+    float2 a = u * 2 - 1;
+    if (all(a == 0)) return 0;
+    bool x = abs(a.x) > abs(a.y);
+    float angle = pi * 0.25f * (x ? a.y / a.x : 2 - a.x / a.y);
+    return (x ? a.x : a.y) * float2(cos(angle), sin(angle));
+}
+
+uint hash32(uint x) { return sobol::hash(x); }
+constant uint primes[64] = {2,   3,   5,   7,   11,  13,  17,  19,  23,  29,  31,  37,  41,  43,  47,  53,
+                            59,  61,  67,  71,  73,  79,  83,  89,  97,  101, 103, 107, 109, 113, 127, 131,
+                            137, 139, 149, 151, 157, 163, 167, 173, 179, 181, 191, 193, 197, 199, 211, 223,
+                            227, 229, 233, 239, 241, 251, 257, 263, 269, 271, 277, 281, 283, 293, 307, 311};
+struct Random {
+    ulong state, inc;
+    uint pixel, sample, dim, kind, spp, screen;
+    sobol::PagePtr page;
+    sobol::MaskPtr mask;
+    bool child;
+};
+float pcg(thread Random& r) {
+    ulong old = r.state;
+    r.state = old * 6364136223846793005ul + r.inc;
+    uint x = uint(((old >> 18) ^ old) >> 27), rot = uint(old >> 59);
+    return float(((x >> rot) | (x << ((0u - rot) & 31))) >> 8) * 0x1p-24f;
+}
+sobol::PagePtr sobol_page(constant Scene& s, constant GpuRenderParams& p) {
+    if (!p.sobol_use_pages) return nullptr;
+    return p.adaptive_epoch == LU_ADAPTIVE_REFINEMENT ? &s.sobol_tables->refinement : &s.sobol_tables->base;
+}
+
+Random sampler_for(constant Scene& s, uint2 xy, uint index, constant GpuRenderParams& p, uint tail_salt = 0) {
+    uint address = xy.x * 73856093u ^ xy.y * 19349663u;
+    uint h = hash32(address ^ p.seed ^ tail_salt);
+    bool blue = p.sampler_kind == SAMPLER_SOBOL && p.sobol_blue_noise;
+    Random r = {0,
+                ulong(p.seed) * 4 + 3,
+                p.sampler_kind == SAMPLER_SOBOL ? address : h,
+                index,
+                0,
+                p.sampler_kind,
+                p.spp,
+                blue ? sobol::screen_address(xy.x, xy.y) : 0u,
+                sobol_page(s, p),
+                blue ? &s.sobol_tables->mask : nullptr,
+                false};
+    pcg(r);
+    r.state += (ulong(h) << 32) | ulong(index + 1);
+    pcg(r);
+    return r;
+}
+float random1(thread Random& r) {
+    uint d = r.dim++;
+    if (r.kind == SAMPLER_SOBOL && d < sobol::Dimensions)
+        return sobol::sample(r.sample, d, uint(r.inc >> 2), r.pixel, r.screen, r.page, r.mask, r.child);
+    if (r.kind == SAMPLER_HALTON && d < 64) {
+        uint base = primes[d], seed = r.pixel ^ (d * 2654435761u);
+        float value = 0, weight = 1;
+        uint i = 0;
+        for (uint n = r.sample; n; n /= base) {
+            weight /= base;
+            value += weight * float((n % base + hash32(seed ^ (i++ * 0x9e3779b9u))) % base);
+        }
+        return fract(value + float(hash32(seed ^ 0xa5a5a5a5u) >> 8) * 0x1p-24f);
+    }
+    if (r.kind == SAMPLER_STRATIFIED && d < 16) {
+        uint stratum = (r.sample + hash32(r.pixel ^ d * 0x9e3779b9u)) % r.spp;
+        return min(0.99999994f, (float(stratum) + pcg(r)) / r.spp);
+    }
+    return pcg(r);
+}
+float2 random2(thread Random& r) {
+    if (r.kind == SAMPLER_SOBOL) r.dim += r.dim & 1u;
+    if (r.kind == SAMPLER_STRATIFIED && r.dim < 16) {
+        uint n = max(1u, uint(sqrt(float(r.spp))));
+        uint i = (r.sample + hash32(r.pixel ^ r.dim * 0x9e3779b9u)) % (n * n);
+        r.dim += 2;
+        float x = pcg(r);
+        return min(0.99999994f, (float2(i % n, i / n) + float2(x, pcg(r))) / float(n));
+    }
+    float x = random1(r);
+    return float2(x, random1(r));
+}
+
+float random1_at(thread Random& r, uint d) {
+    if (r.kind != SAMPLER_SOBOL) return random1(r);
+    if (d >= sobol::Dimensions) return pcg(r);
+    return sobol::sample(r.sample, d, uint(r.inc >> 2), r.pixel, r.screen, r.page, r.mask, r.child);
+}
+
+float2 random2_at(thread Random& r, uint d) {
+    if (r.kind != SAMPLER_SOBOL) return random2(r);
+    float x = random1_at(r, d);
+    return float2(x, random1_at(r, d + 1));
+}
+
+// Keep the within-bin variate separate: adding it to a large mesh index
+// rounds away barycentric precision and can select a zero-area neighbor.
+struct Bin {
+    uint index;
+    float fraction;
+};
+Bin cdf_sample(device const float* cdf, uint n, float u) {
+    uint lo = 0, hi = n;
+    while (lo + 1 < hi) {
+        uint m = (lo + hi) / 2;
+        if (cdf[m] <= u)
+            lo = m;
+        else
+            hi = m;
+    }
+    return {lo, saturate((u - cdf[lo]) / max(1e-20f, cdf[lo + 1] - cdf[lo]))};
+}
+float2 sample2d(device const float* marginal, device const float* conditional, uint w, uint h, float2 u) {
+    Bin y = cdf_sample(marginal, h, u.y);
+    Bin x = cdf_sample(conditional + y.index * (w + 1), w, u.x);
+    float2 uv = float2(x.index, y.index) + float2(x.fraction, y.fraction);
+    return min(0.99999994f, uv / float2(w, h));
+}
+
+struct Transform {
+    float3x3 linear, inverse;
+    float3 offset;
+};
+float3x3 linear_part(GpuMat4 m) { return transpose(float3x3(m.rows[0].xyz, m.rows[1].xyz, m.rows[2].xyz)); }
+float3 translation(GpuMat4 m) { return float3(m.rows[0].w, m.rows[1].w, m.rows[2].w); }
+Transform transform_at(constant Scene& s, GpuInstance inst, float time) {
+    if (inst.animated_idx == LU_INVALID_INDEX)
+        return {linear_part(inst.to_world), linear_part(inst.to_local), translation(inst.to_world)};
+    GpuAnimatedTransform a = s.animated_transforms[inst.animated_idx];
+    float t = saturate(time);
+    float4 q = a.r0, b = a.r1;
+    if (dot(q, b) < 0) b = -b;
+    float theta = acos(saturate(dot(q, b)));
+    q = theta < 0.031625f ? normalize(mix(q, b, t)) : (sin(theta * (1 - t)) * q + sin(theta * t) * b) / sin(theta);
+    float3 x = q.xyz, v = mix(a.s0.xyz, a.s1.xyz, t);
+    float3x3 m;
+    for (uint i = 0; i < 3; ++i) {
+        float3 e = float3(0);
+        e[i] = 1;
+        m[i] = e + 2 * cross(x, cross(x, e) + q.w * e);
+    }
+    return {float3x3(m[0] * v.x, m[1] * v.y, m[2] * v.z), transpose(float3x3(m[0] / v.x, m[1] / v.y, m[2] / v.z)),
+            mix(a.t0.xyz, a.t1.xyz, t)};
+}
+
+// Static object-space rays arrive transformed by Metal; motion BLASes are
+// defined in world space. Keep direction unnormalized so t stays in world units.
+void object_ray(constant Scene& s, uint id, float time, thread float3& o, thread float3& d) {
+    GpuInstance inst = s.instances[id];
+    if (inst.animated_idx != LU_INVALID_INDEX) {
+        Transform m = transform_at(s, inst, time);
+        o = m.inverse * (o - m.offset);
+        d = m.inverse * d;
+    }
+}

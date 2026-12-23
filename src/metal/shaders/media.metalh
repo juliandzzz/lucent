@@ -1,0 +1,401 @@
+#pragma once
+
+// Homogeneous/heterogeneous media, procedural cloudscape baking, Woodcock/ratio tracking, and subsurface walk.
+
+float3 blackbody(float kelvin) {
+    float t = clamp(kelvin, 800.0f, 12000.0f) * 0.01f;
+    float3 c = 1;
+    if (t <= 66) {
+        c.g = (99.470803f * log(t) - 161.11957f) / 255;
+        c.b = t <= 19 ? 0 : (138.51773f * log(t - 10) - 305.0448f) / 255;
+    } else {
+        c.r = 329.69873f * pow(t - 60, -0.13320476f) / 255;
+        c.g = 288.12217f * pow(t - 60, -0.07551485f) / 255;
+    }
+    c = saturate(c);
+    c = select(c / 12.92f, pow((c + 0.055f) / 1.055f, float3(2.4f)), c > 0.04045f);
+    return c * sq(sq(max(0.0f, kelvin / 2500)));
+}
+float trilinear(constant Scene& s, GpuVolumeGridDesc grid, uint offset, float3 uvw) {
+    uint3 size = uint3(grid.nx, grid.ny, grid.nz);
+    float3 p = saturate(uvw) * float3(size - 1);
+    uint3 base = uint3(p);
+    float3 f = fract(p);
+    float v = 0;
+    for (uint j = 0; j < 8; ++j) {
+        uint3 bit = (uint3(j) >> uint3(0, 1, 2)) & 1u;
+        uint3 cell = min(base + bit, size - 1);
+        float3 w = select(1 - f, f, bit != 0u);
+        v += w.x * w.y * w.z * s.volume_voxels[offset + (cell.z * grid.ny + cell.y) * grid.nx + cell.x];
+    }
+    return v;
+}
+uint lattice_hash(int3 cell) {
+    uint3 c = uint3(cell);
+    return hash32(c.x * 73856093u ^ c.y * 19349663u ^ c.z * 83492791u);
+}
+float3 hash_bytes(uint h) { return float3((uint3(h) >> uint3(0, 8, 16)) & 255u); }
+float worley3d(float3 p) {
+    int3 cell = int3(floor(p));
+    float3 f = fract(p);
+    float min_d2 = 8;
+    for (int z = -1; z <= 1; ++z)
+        for (int y = -1; y <= 1; ++y)
+            for (int x = -1; x <= 1; ++x) {
+                int3 offset = int3(x, y, z);
+                float3 jitter = hash_bytes(lattice_hash(cell + offset)) / 255;
+                float3 d = float3(offset) + jitter - f;
+                min_d2 = min(min_d2, dot(d, d));
+            }
+    return saturate(1 - sqrt(min_d2));
+}
+float perlin(float3 p) {
+    int3 cell = int3(floor(p));
+    float3 f = fract(p), fade = f * f * f * (f * (6 * f - 15) + 10);
+    float sum = 0;
+    for (int i = 0; i < 8; ++i) {
+        int3 offset = (int3(i) >> int3(0, 1, 2)) & 1;
+        uint h = lattice_hash(cell + offset) & 15u;
+        float3 d = f - float3(offset);
+        float a = h < 8 ? d.x : d.y;
+        float b = h < 4 ? d.y : (h == 12 || h == 14 ? d.x : d.z);
+        float3 w = select(1 - fade, fade, offset != 0);
+        sum += w.x * w.y * w.z * ((h & 1 ? -a : a) + (h & 2 ? -b : b));
+    }
+    return sum;
+}
+float lobe(float3 p, float3 center, float3 radius) {
+    float3 q = (p - center) / radius;
+    return saturate(1 - dot(q, q));
+}
+// This envelope also bounds every CPU-built macro cell. Erosion can only remove mass.
+float cloud_envelope(int genus, float3 p) {
+    float shape;
+    switch (genus) {
+    case 1: // Cumulonimbus anvil.
+        shape = max(max(lobe(p, float3(.49f, .20f, .5f), float3(.37f, .26f, .34f)),
+                        lobe(p, float3(.46f, .49f, .5f), float3(.24f, .43f, .23f))),
+                    max(lobe(p, float3(.52f, .81f, .5f), float3(.47f, .105f, .43f)),
+                        lobe(p, float3(.46f, .87f, .49f), float3(.16f, .10f, .15f))));
+        break;
+    case 2: // Panorama with layered decks.
+        shape = max(max(lobe(p, float3(.5f, .2f, .5f), float3(.78f, .20f, .78f)),
+                        lobe(p, float3(.48f, .4f, .5f), float3(.145f, .32f, .16f))),
+                    max(.38f * lobe(p, float3(.5f, .735f, .5f), float3(.84f, .075f, .84f)),
+                        .21f * lobe(p, float3(.5f, .91f, .5f), float3(.86f, .06f, .86f))));
+        break;
+    case 3: // Lenticular wave train.
+        shape = max(max(lobe(p, float3(.48f, .30f, .5f), float3(.415f, .095f, .31f)),
+                        lobe(p, float3(.50f, .49f, .5f), float3(.36f, .083f, .27f))),
+                    max(lobe(p, float3(.53f, .655f, .5f), float3(.28f, .063f, .22f)),
+                        lobe(p, float3(.54f, .78f, .5f), float3(.18f, .043f, .15f))));
+        break;
+    default: // Cumulus congestus.
+        shape = max(max(lobe(p, float3(.49f, .19f, .5f), float3(.40f, .24f, .34f)),
+                        lobe(p, float3(.46f, .43f, .48f), float3(.29f, .34f, .28f))),
+                    max(lobe(p, float3(.52f, .67f, .5f), float3(.23f, .26f, .23f)),
+                        lobe(p, float3(.68f, .40f, .57f), float3(.17f, .22f, .17f))));
+        break;
+    }
+    return smoothstep(0.0f, .5f, shape) * smoothstep(.08f, .115f, p.y);
+}
+float cloud_density(GpuMedium m, float3 p) {
+    float edge = -peak(-min(p, 1 - p));
+    if (edge <= 0) return 0;
+    int genus = int(round(m.cloud_params.z));
+    float h = p.y, wind = clamp(m.cloud_params.w, -2.0f, 2.0f);
+    p.x -= wind * .18f * h * h;
+    float envelope = cloud_envelope(genus, p);
+    if (envelope <= 0) return 0;
+    float scale = m.bounds_min.w > 0 ? min(m.bounds_min.w, 128.0f) : 1;
+    float3 q = p * scale + hash_bytes(hash32(m.octaves)) * .125f;
+    float mask = envelope * smoothstep(0.0f, .085f, edge);
+    float threshold = .55f - .5f * saturate(m.cloud_params.y) + m.bounds_max.w;
+    if (genus == 3) {
+        float ripples = perlin(q * float3(5, 34, 4));
+        return mask * smoothstep(0.0f, .55f, .5f * envelope + .34f + .1f * ripples - threshold);
+    }
+    if (genus == 2 && h > .83f) {
+        q.z += .06f * sin(7 * q.x) + .035f * perlin(q * 6);
+        float streaks = perlin(q * float3(3, 19, 65)) + .4f * perlin(q * float3(6, 38, 132));
+        return mask * smoothstep(0.0f, .6f, .39f + .55f * streaks - threshold);
+    }
+    float3 r = q * 4, dx = float3(.04f, 0, 0), dz = float3(0, 0, .04f);
+    float3 curl = float3(perlin(r + dz) - perlin(r - dz), 0, perlin(r - dx) - perlin(r + dx));
+    q += curl * (.18f + .1f * abs(wind));
+    float coarse = worley3d(q * 5), fine = worley3d(q * 12);
+    float turbulence = perlin(q * 9) + .5f * perlin(q * 19) + .25f * perlin(q * 41) + .125f * perlin(q * 83);
+    float billows = .66f * coarse + .34f * fine + .32f * turbulence;
+    float detail = .37f * envelope + billows - .20f;
+    if (genus == 1) detail = mix(detail, .52f + .35f * fine + .12f * turbulence, smoothstep(.7f, .8f, h));
+    if (genus == 2) {
+        float layer = smoothstep(.02f, .14f, length(p.xz - float2(.48f, .5f)));
+        detail += layer * (.8f * perlin(q * float3(6, 1, 6)) - .16f);
+        float waves = sin(86 * q.z + 24 * q.x + 3 * turbulence);
+        detail = mix(detail, .5f * fine + .20f + .19f * waves, smoothstep(.62f, .70f, h));
+    }
+    return mask * smoothstep(0.0f, .48f, detail - threshold);
+}
+
+kernel void bake_cloudscape(constant GpuMedium& m [[buffer(0)]], texture3d<float, access::write> density [[texture(0)]],
+                            uint3 pos [[thread_position_in_grid]]) {
+    float3 dims = float3(density.get_width(), density.get_height(), density.get_depth());
+    density.write(float4(cloud_density(m, (float3(pos) + 0.5f) / dims)), pos);
+}
+
+kernel void tighten_cloud_macro_grid(constant GpuMedium& m [[buffer(0)]], device float* rates [[buffer(1)]],
+                                     device float* minorants [[buffer(2)]],
+                                     texture3d<float, access::read> density [[texture(0)]],
+                                     uint3 cell [[thread_position_in_grid]]) {
+    int3 dims = int3(density.get_width(), density.get_height(), density.get_depth());
+    float3 step = float3(dims) / float3(m.macro_nx, m.macro_ny, m.macro_nz);
+    // Texel centers are at i + 1/2. Test the unclipped support for clamp_to_zero
+    // before scanning the quantized R16Float halo.
+    int3 lo = int3(floor(float3(cell) * step - 0.5f));
+    int3 hi = int3(ceil(float3(cell + 1) * step - 0.5f));
+    float lower = any(lo < 0) || any(hi >= dims) ? 0.0f : INFINITY;
+    float upper = 0;
+    lo = max(lo, 0);
+    hi = min(hi, dims - 1);
+    for (int z = lo.z; z <= hi.z; ++z)
+        for (int y = lo.y; y <= hi.y; ++y)
+            for (int x = lo.x; x <= hi.x; ++x) {
+                float d = density.read(uint3(x, y, z)).r;
+                lower = min(lower, d);
+                upper = max(upper, d);
+            }
+    float scale = m.sigma_a.w * peak(m.sigma_s.xyz + m.sigma_a.xyz);
+    float rate = 1.01f * upper * scale;
+    uint offset = m.macro_offset + (cell.z * m.macro_ny + cell.y) * m.macro_nx + cell.x;
+    rates[offset] = rate > 0 ? max(rate, 2e-6f) : 0;
+    minorants[offset] = 0.999f * lower * scale;
+}
+
+constant bool kBakedCloudOnly [[function_constant(65)]];
+
+struct MediumPoint {
+    float density;
+    float3 le;
+};
+MediumPoint field(constant Scene& s, GpuMedium m, float3 point, bool shadow = false) {
+    float3 uvw = (point - m.bounds_min.xyz) / (m.bounds_max.xyz - m.bounds_min.xyz);
+    float density = 0, temp = 0;
+    if (kBakedCloudOnly || (kHasProceduralCloud && m.type == MEDIUM_PROCEDURAL_CLOUDSCAPE)) {
+        constexpr sampler linear_zero(coord::normalized, address::clamp_to_zero, filter::linear);
+        if (kHasAnalyticCloud && m.grid_idx == LU_INVALID_INDEX)
+            density = cloud_density(m, uvw);
+        else
+            density = s.cloud_textures[m.grid_idx].sample(linear_zero, uvw).r;
+    } else if (m.grid_idx != LU_INVALID_INDEX) {
+        GpuVolumeGridDesc g = s.volume_grids[m.grid_idx];
+        density = trilinear(s, g, g.density_offset, uvw);
+        if (!shadow && g.temperature_offset != LU_INVALID_INDEX) temp = trilinear(s, g, g.temperature_offset, uvw);
+    } else if (m.type == MEDIUM_HETEROGENEOUS_CLOUD) {
+        float3 q = 2 * uvw - 1;
+        q.y *= 1.25f;
+        float v = saturate(1.2f - length(q) + 1.8f * (fbm(q * 3, 6) - 0.6f));
+        density = v * v * (3 - 2 * v);
+    } else if (m.type == MEDIUM_HETEROGENEOUS_FIRE) {
+        float3 q = 2 * uvw - 1;
+        float h = uvw.y;
+        float eddy = fbm(q * float3(4, 1.7f, 4), 5);
+        q.xz += h * float2(0.25f * sin(8 * h), 0.2f * cos(6 * h));
+        float heat = saturate(1.25f - h - 1.7f * length(q.xz) + 1.8f * (eddy - 0.5f));
+        density = heat * saturate(12 * (1 - h));
+        temp = 800 + 2300 * heat;
+    }
+    density *= m.sigma_a.w;
+    if (shadow) return {density, float3(0)};
+    float3 le = m.emission.xyz;
+    if (temp > 0) le += blackbody(temp * m.emission.w);
+    return {density, density * le};
+}
+float mean(float3 v) { return dot(v, float3(1.0f / 3)); }
+float exponential(thread Random& rng, float rate) { return -log(max(1e-8f, 1 - random1(rng))) / rate; }
+
+// Amanatides–Woo traversal. Use one unbounded cell for scenes without a macro grid.
+struct MacroGrid {
+    int3 cell, extent, step;
+    float3 next, delta;
+};
+MacroGrid macro_grid(GpuMedium m, Ray r, float start) {
+    MacroGrid g = {};
+    g.next = far_t;
+    if (!kBakedCloudOnly && !m.macro_nx) return g;
+    g.extent = int3(m.macro_nx, m.macro_ny, m.macro_nz);
+    float3 width = (m.bounds_max.xyz - m.bounds_min.xyz) / float3(g.extent);
+    float3 origin = r.o - m.bounds_min.xyz;
+    g.cell = int3(clamp((origin + r.d * start) / width, float3(0), float3(g.extent - 1)));
+    g.step = select(int3(-1), int3(1), r.d > 0);
+    float3 face = float3(g.cell + max(g.step, 0)) * width;
+    float3 d = select(r.d, float3(1), r.d == 0);
+    g.next = select((face - origin) / d, float3(far_t), r.d == 0);
+    g.delta = width / abs(d);
+    return g;
+}
+
+// Single-channel Woodcock free flight with RGB likelihood ratios, or ratio
+// tracking on shadow segments. An escape never consumes a scattering vertex.
+float medium_segment(constant Scene& s, uint idx, Ray r, float end, bool shadow, thread Random& rng,
+                     thread float3& beta, thread float3& radiance) {
+    if (idx == LU_INVALID_INDEX) return far_t;
+    GpuMedium m = s.media[idx];
+    if (!kBakedCloudOnly && m.type == MEDIUM_NONE) return far_t;
+    float3 extinction = m.sigma_a.xyz + m.sigma_s.xyz;
+    uint channel = shadow ? 0 : min(uint(3 * random1(rng)), 2u);
+    float t = 0;
+    float3 likelihood = 1;
+    MediumPoint point = {1, m.emission.xyz};
+    if (!kHasHeterogeneousMedia || (!kBakedCloudOnly && m.type == MEDIUM_HOMOGENEOUS)) {
+        if (shadow) {
+            beta *= exp(-extinction * end);
+            return far_t;
+        }
+        if (peak(extinction) == 0) {
+            if (end < far_t) radiance += beta * point.le * end;
+            return far_t;
+        }
+        t = extinction[channel] > 0 ? exponential(rng, extinction[channel]) : far_t;
+        likelihood = exp(-(extinction + peak(-extinction)) * min(t, end));
+        if (t >= end) {
+            beta *= likelihood / max(1e-30f, mean(likelihood));
+            return far_t;
+        }
+    } else {
+        float2 bounds = interval(r.o, r.d, m.bounds_min.xyz, m.bounds_max.xyz);
+        t = max(0.0f, bounds.x);
+        end = min(end, bounds.y);
+        if (t >= end) return far_t;
+        float majorant = m.sigma_s.w;
+        if (majorant <= 0) {
+            if (!shadow) radiance += beta * field(s, m, r.o + r.d * mix(t, end, random1(rng))).le * (end - t);
+            return far_t;
+        }
+        MacroGrid grid = macro_grid(m, r, t);
+        float optical_depth = -1, speed = length(r.d);
+        float ext_peak = peak(extinction);
+        float3 ext_norm = ext_peak > 0 ? extinction / ext_peak : float3(0);
+        for (;;) {
+            int axis = grid.next.x < grid.next.y ? 0 : 1;
+            if (grid.next.z < grid.next[axis]) axis = 2;
+            float exit = min(end, grid.next[axis]);
+            float3 control = 0;
+            if (kBakedCloudOnly || m.macro_nx) {
+                uint3 cell = uint3(grid.cell);
+                uint offset = m.macro_offset + (cell.z * m.macro_ny + cell.y) * m.macro_nx + cell.x;
+                majorant = s.volume_macro_majorants[offset];
+                if (shadow && majorant > 0 && t < exit) {
+                    float minorant = s.volume_macro_minorants[offset];
+                    if (minorant > 0) {
+                        control = ext_norm * minorant;
+                        beta *= exp(-control * ((exit - t) * speed));
+                        majorant -= minorant;
+                    }
+                }
+            }
+            // Apply Beer once per cell, even without events. Carry unspent optical
+            // depth through vacuum and cells with a zero residual rate.
+            bool collision = false;
+            float rate = speed * majorant;
+            while (majorant > 0 && t < exit) {
+                if (optical_depth < 0) optical_depth = exponential(rng, 1);
+                float capacity = (exit - t) * rate;
+                if (optical_depth < capacity) {
+                    float next = t + optical_depth / rate;
+                    t = next > t ? next : t + max(1e-10f, abs(t) * 1.2e-7f);
+                    optical_depth = -1;
+                    point = field(s, m, r.o + r.d * t, shadow);
+                    float3 sigma = extinction * point.density - control;
+                    if (!shadow && random1(rng) < sigma[channel] / majorant) {
+                        collision = true;
+                        break;
+                    }
+                    float3 null_weight = max(0.0f, 1 - sigma / majorant);
+                    if (shadow) {
+                        beta *= null_weight;
+                        if (peak(beta) <= 0) return far_t;
+                        if (peak(beta) < 0.02f) {
+                            float q = max(0.05f, peak(beta));
+                            if (random1(rng) >= q) {
+                                beta = 0;
+                                return far_t;
+                            }
+                            beta /= q;
+                        }
+                    } else {
+                        likelihood *= null_weight;
+                        likelihood /= max(1e-30f, peak(likelihood));
+                    }
+                    continue;
+                }
+                optical_depth -= capacity;
+                break;
+            }
+            if (collision) break;
+            t = max(t, exit);
+            grid.cell[axis] += grid.step[axis];
+            if (t >= end || grid.cell[axis] < 0 || grid.cell[axis] >= grid.extent[axis]) {
+                if (!shadow) beta *= likelihood / max(1e-30f, mean(likelihood));
+                return far_t;
+            }
+            grid.next[axis] += grid.delta[axis];
+        }
+    }
+    beta *= likelihood / max(1e-30f, mean(likelihood * extinction * point.density));
+    radiance += beta * point.le;
+    beta *= m.sigma_s.xyz * point.density;
+    return t;
+}
+uint on_side(constant GpuRenderParams& p, GpuInstance inst, float3 ng, float3 d) {
+    if (dot(ng, d) < 0) return inst.interior_medium_idx;
+    return inst.exterior_medium_idx != LU_INVALID_INDEX ? inst.exterior_medium_idx : p.global_medium_idx;
+}
+
+struct WalkMedium {
+    float3 sigma_t, alpha;
+    float g;
+};
+enum class WalkResult { Dead, Exit, Inside };
+// Burley/Chiang albedo remapping. Balance RGB exponential proposals by current throughput.
+WalkMedium walk_medium(thread const Surface& b) {
+    float3 a = saturate(b.color);
+    float3 remap = 4.09712f + 4.20863f * a - sqrt(9.59217f + 41.6808f * a + 17.7126f * a * a);
+    float3 alpha = clamp(1 - remap * remap, 0.01f, 0.999f);
+    float3 sigma_t = 1 / max(b.m->sss_dispersion.xyz, 1e-4f);
+    return {sigma_t, alpha, b.m->k_extra.w};
+}
+
+WalkResult subsurface_walk(constant Scene& s, World world, Table functions, thread Ray& r, thread Hit& h,
+                           WalkMedium medium, thread Random& rng, thread float3& beta, bool entering,
+                           uint batch_size = 0) {
+    float3 sigma_t = medium.sigma_t;
+    for (uint step = 0; !batch_size || step < batch_size; ++step) {
+        float energy = mean(beta);
+        if (energy <= 0) return WalkResult::Dead;
+        float u = random1(rng) * (3 * energy);
+        uint channel = u < beta.r ? 0 : (u < beta.r + beta.g ? 1 : 2);
+        float distance = exponential(rng, sigma_t[channel]);
+        // Only a boundary origin needs a ray bias, not subsequent interior collisions.
+        Hit boundary = intersect_geom_only(s, world, functions, r, distance, rng, entering && step == 0 ? eps : 0);
+        bool escape = boundary.id != LU_INVALID_INDEX;
+        if (escape && (boundary.id != h.id || dot(r.d, boundary.ng) < 0)) return WalkResult::Dead;
+        beta *= exp(-sigma_t * boundary.t);
+        if (!escape) beta *= sigma_t;
+        float likelihood = mean(beta) / energy;
+        if (!(likelihood > 0)) return WalkResult::Dead;
+        beta /= likelihood;
+        if (escape) {
+            h = boundary;
+            return WalkResult::Exit;
+        }
+        beta *= medium.alpha;
+        if (!entering || step >= 2) {
+            float survival = min(0.99f, peak(beta));
+            if (random1(rng) >= survival) return WalkResult::Dead;
+            beta /= survival;
+        }
+        r.o += r.d * distance;
+        r.d = sample_phase(r.d, medium.g, random2(rng));
+    }
+    return WalkResult::Inside;
+}
