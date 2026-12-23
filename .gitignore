@@ -1,0 +1,17 @@
+build/
+build-*/
+renders/
+assets/*
+!assets/lenses/
+!assets/lenses/*
+*.air
+*.metallib
+*.binarchive
+__pycache__/
+*.pyc
+.ruff_cache/
+.cache/
+.vscode/
+.idea/
+.DS_Store
+compile_commands.json
