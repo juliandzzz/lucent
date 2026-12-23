@@ -1,0 +1,1573 @@
+{
+  "render": {
+    "width": 960,
+    "height": 600,
+    "spp": 256,
+    "max_depth": 10,
+    "sampler": "halton",
+    "integrator": "adaptive",
+    "firefly_clamp": 3.5
+  },
+  "postprocess": {
+    "tonemap": "aces",
+    "exposure": 2.35,
+    "denoise": true,
+    "bloom": true,
+    "bloom_threshold": 0.24,
+    "bloom_intensity": 0.035
+  },
+  "camera": {
+    "type": "realistic",
+    "preset": "double_gauss",
+    "sensor_width": 36,
+    "eye": [
+      0,
+      0.21,
+      -0.74
+    ],
+    "target": [
+      0,
+      0.101,
+      0
+    ],
+    "focus_distance": 0.739,
+    "aperture_radius": 10
+  },
+  "environment": {
+    "type": "envmap",
+    "texture": "sky",
+    "scale": 0.54
+  },
+  "textures": {
+    "sky": {
+      "type": "image",
+      "file": "../assets/hero_optics/studio_small_08_1k.exr"
+    },
+    "diff": {
+      "type": "image",
+      "file": "../assets/hero_optics/dark_wooden_planks_diff_1k.jpg",
+      "linear": false,
+      "scale": [
+        2.5,
+        2.5
+      ]
+    },
+    "nor_gl": {
+      "type": "normal",
+      "file": "../assets/hero_optics/dark_wooden_planks_nor_gl_1k.jpg",
+      "linear": true,
+      "scale": [
+        2.5,
+        2.5
+      ]
+    },
+    "rough": {
+      "type": "image",
+      "file": "../assets/hero_optics/dark_wooden_planks_rough_1k.jpg",
+      "linear": true,
+      "scale": [
+        2.5,
+        2.5
+      ]
+    }
+  },
+  "materials": {
+    "brass": {
+      "type": "rough_conductor",
+      "roughness": 0.16,
+      "albedo": [
+        0.94,
+        0.56,
+        0.21
+      ]
+    },
+    "lamp": {
+      "type": "emissive"
+    },
+    "tea": {
+      "type": "principled",
+      "roughness": 0.21,
+      "albedo": [
+        0.012,
+        0.133,
+        0.129
+      ]
+    },
+    "ivory": {
+      "type": "principled",
+      "roughness": 0.19,
+      "albedo": [
+        0.68,
+        0.6,
+        0.49
+      ]
+    },
+    "oak": {
+      "type": "principled",
+      "roughness": "rough",
+      "albedo": "diff"
+    },
+    "panel": {
+      "type": "diffuse",
+      "albedo": [
+        0.022,
+        0.126,
+        0.112
+      ]
+    },
+    "orange": {
+      "type": "principled",
+      "roughness": 0.46,
+      "albedo": [
+        0.87,
+        0.14,
+        0.01
+      ]
+    },
+    "matcha": {
+      "type": "principled",
+      "roughness": 0.12,
+      "albedo": [
+        0.054,
+        0.012,
+        0.003
+      ]
+    },
+    "foliage": {
+      "type": "principled",
+      "roughness": 0.42,
+      "albedo": [
+        0.082,
+        0.175,
+        0.021
+      ]
+    },
+    "crystal": {
+      "type": "rough_dielectric",
+      "roughness": 0.16,
+      "ior": 1.48,
+      "albedo": [
+        1,
+        0.94,
+        0.81
+      ]
+    }
+  },
+  "objects": [
+    {
+      "type": "rectangle",
+      "material": "oak",
+      "transform": {
+        "translate": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "rotate_deg": [
+          -90,
+          14,
+          0
+        ]
+      },
+      "normal_map": "nor_gl",
+      "normal_strength": 0.36
+    },
+    {
+      "type": "rectangle",
+      "material": "panel",
+      "transform": {
+        "translate": [
+          0,
+          0.4,
+          0.8
+        ],
+        "scale": [
+          2,
+          1,
+          1
+        ],
+        "rotate_deg": [
+          0,
+          180,
+          0
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "brass",
+      "transform": {
+        "translate": [
+          -0.8450000000000001,
+          0.4,
+          0.793
+        ],
+        "scale": [
+          0.002,
+          0.9,
+          0.005
+        ],
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "brass",
+      "transform": {
+        "translate": [
+          -0.6150000000000001,
+          0.4,
+          0.793
+        ],
+        "scale": [
+          0.002,
+          0.9,
+          0.005
+        ],
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "brass",
+      "transform": {
+        "translate": [
+          -0.385,
+          0.4,
+          0.793
+        ],
+        "scale": [
+          0.002,
+          0.9,
+          0.005
+        ],
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "brass",
+      "transform": {
+        "translate": [
+          -0.15500000000000003,
+          0.4,
+          0.793
+        ],
+        "scale": [
+          0.002,
+          0.9,
+          0.005
+        ],
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "brass",
+      "transform": {
+        "translate": [
+          0.075,
+          0.4,
+          0.793
+        ],
+        "scale": [
+          0.002,
+          0.9,
+          0.005
+        ],
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "brass",
+      "transform": {
+        "translate": [
+          0.305,
+          0.4,
+          0.793
+        ],
+        "scale": [
+          0.002,
+          0.9,
+          0.005
+        ],
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "brass",
+      "transform": {
+        "translate": [
+          0.535,
+          0.4,
+          0.793
+        ],
+        "scale": [
+          0.002,
+          0.9,
+          0.005
+        ],
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "brass",
+      "transform": {
+        "translate": [
+          0.765,
+          0.4,
+          0.793
+        ],
+        "scale": [
+          0.002,
+          0.9,
+          0.005
+        ],
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "brass",
+      "transform": {
+        "translate": [
+          0.995,
+          0.4,
+          0.793
+        ],
+        "scale": [
+          0.002,
+          0.9,
+          0.005
+        ],
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "mesh",
+      "material": "ivory",
+      "transform": {
+        "translate": [
+          -0.008,
+          0.0094,
+          0.0
+        ],
+        "scale": 0.088,
+        "rotate_deg": [
+          -90,
+          203,
+          0
+        ]
+      },
+      "file": "../assets/meshes/bunny.ply"
+    },
+    {
+      "type": "mesh",
+      "material": "brass",
+      "transform": {
+        "translate": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": 0.00103,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "file": "../assets/hero_optics/salver.ply"
+    },
+    {
+      "type": "mesh",
+      "material": "tea",
+      "transform": {
+        "translate": [
+          -0.146,
+          0.0,
+          0.082
+        ],
+        "scale": 0.00122,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "file": "../assets/hero_optics/vase.ply"
+    },
+    {
+      "type": "mesh",
+      "material": "brass",
+      "transform": {
+        "translate": [
+          -0.146,
+          0.178,
+          0.082
+        ],
+        "scale": 0.026000000000000002,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "file": "../assets/hero_optics/rim.ply"
+    },
+    {
+      "type": "mesh",
+      "material": "brass",
+      "transform": {
+        "translate": [
+          -0.146,
+          0.006,
+          0.082
+        ],
+        "scale": 0.045,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "file": "../assets/hero_optics/rim.ply"
+    },
+    {
+      "type": "mesh",
+      "material": "crystal",
+      "transform": {
+        "translate": [
+          0.13,
+          0.0,
+          0.115
+        ],
+        "scale": 0.00096,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "file": "../assets/hero_optics/carafe.ply"
+    },
+    {
+      "type": "mesh",
+      "material": "brass",
+      "transform": {
+        "translate": [
+          0.13,
+          0.182,
+          0.115
+        ],
+        "scale": 0.00096,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "file": "../assets/hero_optics/stopper.ply"
+    },
+    {
+      "type": "mesh",
+      "material": "brass",
+      "transform": {
+        "translate": [
+          0.13,
+          0.179,
+          0.115
+        ],
+        "scale": 0.018000000000000002,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "file": "../assets/hero_optics/rim.ply"
+    },
+    {
+      "type": "mesh",
+      "material": "brass",
+      "transform": {
+        "translate": [
+          -0.131,
+          0.0,
+          -0.08700000000000001
+        ],
+        "scale": 0.0011,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "file": "../assets/hero_optics/cup.ply"
+    },
+    {
+      "type": "mesh",
+      "material": "matcha",
+      "transform": {
+        "translate": [
+          -0.131,
+          0.039,
+          -0.08700000000000001
+        ],
+        "scale": 0.0011,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "file": "../assets/hero_optics/liquid.ply"
+    },
+    {
+      "type": "mesh",
+      "material": "matcha",
+      "transform": {
+        "translate": [
+          0.157,
+          0.051000000000000004,
+          -0.126
+        ],
+        "scale": 0.00115,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "file": "../assets/hero_optics/liquid.ply"
+    },
+    {
+      "type": "mesh",
+      "material": "tea",
+      "transform": {
+        "translate": [
+          0.157,
+          0.009000000000000001,
+          -0.126
+        ],
+        "scale": 0.00115,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "file": "../assets/hero_optics/cup.ply"
+    },
+    {
+      "type": "mesh",
+      "material": "brass",
+      "transform": {
+        "translate": [
+          0.157,
+          0.061,
+          -0.126
+        ],
+        "scale": 0.046,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "file": "../assets/hero_optics/rim.ply"
+    },
+    {
+      "type": "mesh",
+      "material": "brass",
+      "transform": {
+        "translate": [
+          0.157,
+          0.0,
+          -0.126
+        ],
+        "scale": 0.0007700000000000001,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "file": "../assets/hero_optics/salver.ply"
+    },
+    {
+      "type": "sphere",
+      "material": "orange",
+      "transform": {
+        "translate": [
+          0.111,
+          0.025,
+          -0.02
+        ],
+        "scale": [
+          0.028,
+          0.025,
+          0.028
+        ],
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "sphere",
+      "material": "panel",
+      "transform": {
+        "translate": [
+          0.111,
+          0.05,
+          -0.02
+        ],
+        "scale": [
+          0.005,
+          0.0015,
+          0.005
+        ],
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "sphere",
+      "material": "orange",
+      "transform": {
+        "translate": [
+          0.158,
+          0.026,
+          0.02
+        ],
+        "scale": [
+          0.029,
+          0.026,
+          0.029
+        ],
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "sphere",
+      "material": "panel",
+      "transform": {
+        "translate": [
+          0.158,
+          0.052,
+          0.02
+        ],
+        "scale": [
+          0.005,
+          0.0015,
+          0.005
+        ],
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "sphere",
+      "material": "orange",
+      "transform": {
+        "translate": [
+          -0.075,
+          0.018,
+          -0.062
+        ],
+        "scale": [
+          0.019,
+          0.018,
+          0.019
+        ],
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "sphere",
+      "material": "panel",
+      "transform": {
+        "translate": [
+          -0.075,
+          0.036,
+          -0.062
+        ],
+        "scale": [
+          0.005,
+          0.0015,
+          0.005
+        ],
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "mesh",
+      "material": "foliage",
+      "transform": {
+        "translate": [
+          0.111,
+          0.05,
+          -0.02
+        ],
+        "scale": 0.001,
+        "rotate_deg": [
+          25,
+          139,
+          14
+        ]
+      },
+      "file": "../assets/hero_optics/leaf.ply"
+    },
+    {
+      "type": "mesh",
+      "material": "foliage",
+      "transform": {
+        "translate": [
+          0.158,
+          0.052,
+          0.02
+        ],
+        "scale": 0.001,
+        "rotate_deg": [
+          25,
+          219,
+          8
+        ]
+      },
+      "file": "../assets/hero_optics/leaf.ply"
+    },
+    {
+      "type": "mesh",
+      "material": "foliage",
+      "transform": {
+        "translate": [
+          -0.075,
+          0.036,
+          -0.062
+        ],
+        "scale": 0.001,
+        "rotate_deg": [
+          25,
+          21,
+          -4
+        ]
+      },
+      "file": "../assets/hero_optics/leaf.ply"
+    },
+    {
+      "type": "sphere",
+      "material": "brass",
+      "transform": {
+        "translate": [
+          -0.086,
+          0.004,
+          -0.1200739025804516
+        ],
+        "scale": 0.004,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "sphere",
+      "material": "brass",
+      "transform": {
+        "translate": [
+          -0.07804347826086956,
+          0.004,
+          -0.11362826410157689
+        ],
+        "scale": 0.004,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "sphere",
+      "material": "brass",
+      "transform": {
+        "translate": [
+          -0.07008695652173913,
+          0.004,
+          -0.10752570622941805
+        ],
+        "scale": 0.004,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "sphere",
+      "material": "brass",
+      "transform": {
+        "translate": [
+          -0.06213043478260869,
+          0.004,
+          -0.1019503406313582
+        ],
+        "scale": 0.004,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "sphere",
+      "material": "brass",
+      "transform": {
+        "translate": [
+          -0.05417391304347825,
+          0.004,
+          -0.09707037380015543
+        ],
+        "scale": 0.004,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "sphere",
+      "material": "brass",
+      "transform": {
+        "translate": [
+          -0.04621739130434782,
+          0.004,
+          -0.09303303233306431
+        ],
+        "scale": 0.004,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "sphere",
+      "material": "brass",
+      "transform": {
+        "translate": [
+          -0.03826086956521739,
+          0.004,
+          -0.08996012116579749
+        ],
+        "scale": 0.004,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "sphere",
+      "material": "brass",
+      "transform": {
+        "translate": [
+          -0.030304347826086944,
+          0.004,
+          -0.08794434876758668
+        ],
+        "scale": 0.004,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "sphere",
+      "material": "brass",
+      "transform": {
+        "translate": [
+          -0.022347826086956513,
+          0.004,
+          -0.08704653016470021
+        ],
+        "scale": 0.004,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "sphere",
+      "material": "brass",
+      "transform": {
+        "translate": [
+          -0.014391304347826081,
+          0.004,
+          -0.08729375217605038
+        ],
+        "scale": 0.004,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "sphere",
+      "material": "brass",
+      "transform": {
+        "translate": [
+          -0.0064347826086956494,
+          0.004,
+          -0.08867855621497944
+        ],
+        "scale": 0.004,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "sphere",
+      "material": "brass",
+      "transform": {
+        "translate": [
+          0.001521739130434796,
+          0.004,
+          -0.09115916331175909
+        ],
+        "scale": 0.004,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "sphere",
+      "material": "brass",
+      "transform": {
+        "translate": [
+          0.009478260869565214,
+          0.004,
+          -0.09466073456796707
+        ],
+        "scale": 0.004,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "sphere",
+      "material": "brass",
+      "transform": {
+        "translate": [
+          0.017434782608695645,
+          0.004,
+          -0.09907762901534933
+        ],
+        "scale": 0.004,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "sphere",
+      "material": "brass",
+      "transform": {
+        "translate": [
+          0.025391304347826105,
+          0.004,
+          -0.10427659076049228
+        ],
+        "scale": 0.004,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "sphere",
+      "material": "brass",
+      "transform": {
+        "translate": [
+          0.03334782608695652,
+          0.004,
+          -0.11010076926045782
+        ],
+        "scale": 0.004,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "sphere",
+      "material": "brass",
+      "transform": {
+        "translate": [
+          0.04130434782608697,
+          0.004,
+          -0.11637445143931471
+        ],
+        "scale": 0.004,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "sphere",
+      "material": "brass",
+      "transform": {
+        "translate": [
+          0.049260869565217386,
+          0.004,
+          -0.12290836287955177
+        ],
+        "scale": 0.004,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "sphere",
+      "material": "brass",
+      "transform": {
+        "translate": [
+          0.05721739130434783,
+          0.004,
+          -0.12950537815360302
+        ],
+        "scale": 0.004,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "sphere",
+      "material": "brass",
+      "transform": {
+        "translate": [
+          0.06517391304347828,
+          0.004,
+          -0.13596646801712509
+        ],
+        "scale": 0.004,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "sphere",
+      "material": "brass",
+      "transform": {
+        "translate": [
+          0.0731304347826087,
+          0.004,
+          -0.14209670403964586
+        ],
+        "scale": 0.004,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "sphere",
+      "material": "brass",
+      "transform": {
+        "translate": [
+          0.08108695652173911,
+          0.004,
+          -0.14771113951534098
+        ],
+        "scale": 0.004,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "sphere",
+      "material": "brass",
+      "transform": {
+        "translate": [
+          0.08904347826086959,
+          0.004,
+          -0.15264038922927284
+        ],
+        "scale": 0.004,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "sphere",
+      "material": "brass",
+      "transform": {
+        "translate": [
+          0.097,
+          0.004,
+          -0.15673573973983357
+        ],
+        "scale": 0.004,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "sphere",
+      "material": "lamp",
+      "transform": {
+        "translate": [
+          -0.42,
+          0.23,
+          0.62
+        ],
+        "scale": 0.007,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "emission": [
+        22,
+        9,
+        2.4
+      ]
+    },
+    {
+      "type": "sphere",
+      "material": "lamp",
+      "transform": {
+        "translate": [
+          -0.38,
+          0.175,
+          0.55
+        ],
+        "scale": 0.009,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "emission": [
+        22,
+        9,
+        2.4
+      ]
+    },
+    {
+      "type": "sphere",
+      "material": "lamp",
+      "transform": {
+        "translate": [
+          -0.31,
+          0.15,
+          0.58
+        ],
+        "scale": 0.005,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "emission": [
+        22,
+        9,
+        2.4
+      ]
+    },
+    {
+      "type": "sphere",
+      "material": "lamp",
+      "transform": {
+        "translate": [
+          -0.135,
+          0.145,
+          0.62
+        ],
+        "scale": 0.003,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "emission": [
+        22,
+        9,
+        2.4
+      ]
+    },
+    {
+      "type": "sphere",
+      "material": "lamp",
+      "transform": {
+        "translate": [
+          -0.144,
+          0.117,
+          0.45
+        ],
+        "scale": 0.005,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "emission": [
+        22,
+        9,
+        2.4
+      ]
+    },
+    {
+      "type": "sphere",
+      "material": "lamp",
+      "transform": {
+        "translate": [
+          -0.117,
+          0.089,
+          0.42
+        ],
+        "scale": 0.004,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "emission": [
+        22,
+        9,
+        2.4
+      ]
+    },
+    {
+      "type": "sphere",
+      "material": "lamp",
+      "transform": {
+        "translate": [
+          -0.03,
+          0.187,
+          0.52
+        ],
+        "scale": 0.003,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "emission": [
+        22,
+        9,
+        2.4
+      ]
+    },
+    {
+      "type": "sphere",
+      "material": "lamp",
+      "transform": {
+        "translate": [
+          0.06,
+          0.206,
+          0.56
+        ],
+        "scale": 0.006,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "emission": [
+        22,
+        9,
+        2.4
+      ]
+    },
+    {
+      "type": "sphere",
+      "material": "lamp",
+      "transform": {
+        "translate": [
+          0.184,
+          0.193,
+          0.58
+        ],
+        "scale": 0.004,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "emission": [
+        22,
+        9,
+        2.4
+      ]
+    },
+    {
+      "type": "sphere",
+      "material": "lamp",
+      "transform": {
+        "translate": [
+          0.307,
+          0.166,
+          0.49
+        ],
+        "scale": 0.006,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "emission": [
+        22,
+        9,
+        2.4
+      ]
+    },
+    {
+      "type": "sphere",
+      "material": "lamp",
+      "transform": {
+        "translate": [
+          0.342,
+          0.202,
+          0.48
+        ],
+        "scale": 0.009,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "emission": [
+        22,
+        9,
+        2.4
+      ]
+    },
+    {
+      "type": "sphere",
+      "material": "lamp",
+      "transform": {
+        "translate": [
+          0.365,
+          0.253,
+          0.47
+        ],
+        "scale": 0.006,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "emission": [
+        22,
+        9,
+        2.4
+      ]
+    },
+    {
+      "type": "rectangle",
+      "material": "lamp",
+      "transform": {
+        "translate": [
+          -0.46,
+          0.36,
+          -0.14
+        ],
+        "scale": [
+          0.11,
+          0.15,
+          1
+        ],
+        "rotate_deg": [
+          25,
+          71,
+          0
+        ]
+      },
+      "emission": [
+        17,
+        14.4,
+        11.6
+      ]
+    },
+    {
+      "type": "rectangle",
+      "material": "lamp",
+      "transform": {
+        "translate": [
+          0.56,
+          0.37,
+          0.17
+        ],
+        "scale": [
+          0.12,
+          0.22,
+          1
+        ],
+        "rotate_deg": [
+          33,
+          -126,
+          0
+        ]
+      },
+      "emission": [
+        10,
+        11,
+        12
+      ]
+    },
+    {
+      "type": "rectangle",
+      "material": "lamp",
+      "transform": {
+        "translate": [
+          0.15,
+          0.275,
+          -0.33
+        ],
+        "scale": [
+          0.075,
+          0.09,
+          1
+        ],
+        "rotate_deg": [
+          32,
+          -20,
+          0
+        ]
+      },
+      "emission": [
+        1.2,
+        1.24,
+        1.3
+      ]
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "render": {
+    "width": 896,
+    "height": 560,
+    "spp": 256,
+    "max_depth": 7,
+    "integrator": "adaptive",
+    "sampler": "halton",
+    "firefly_clamp": 45
+  },
+  "postprocess": {"denoise": true, "tonemap": "aces", "exposure": 0.29, "bloom": true, "bloom_threshold": 1.6, "bloom_intensity": 0.09},
+  "camera": {"eye": [2.6, -10, 2.6], "target": [-9, -5.17, -2.14], "fov": 59},
+  "environment": {"type": "constant", "color": [2.6, 5.2, 9]},
+  "textures": {"stone": {"type": "image", "file": "../assets/hero_volumetrics/stone_wall_04_diff_1k.jpg", "scale": [1.15, 1.15]}},
+  "materials": {
+    "limestone": {"type": "diffuse", "albedo": "stone"},
+    "boundary": {"type": "medium_boundary"},
+    "carvings": {"type": "diffuse", "albedo": [0.29, 0.275, 0.25]}
+  },
+  "media": {"dust": {"type": "homogeneous", "sigma_s": [0.024, 0.024, 0.024], "sigma_a": [0.009, 0.009, 0.009], "g": 0.74}},
+  "lights": [{"type": "directional", "direction": [-0.52, 1.5, -1], "radiance": [190, 114, 52]}],
+  "objects": [
+    {
+      "type": "mesh",
+      "file": "../assets/hero_volumetrics/sibenik_open.ply",
+      "transform": {"rotate_deg": [-90, 10, 0]},
+      "material": "limestone"
+    },
+    {
+      "type": "cube",
+      "material": "boundary",
+      "interior_medium": "dust",
+      "transform": {"translate": [-8.7, 0, 0], "scale": [22.58, 32, 18]}
+    },
+    {
+      "type": "mesh",
+      "file": "../assets/hero_volumetrics/sibenik_carvings.ply",
+      "transform": {"rotate_deg": [-90, 10, 0]},
+      "material": "carvings"
+    }
+  ]
+}

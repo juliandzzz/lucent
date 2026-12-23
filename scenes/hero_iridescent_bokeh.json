@@ -1,0 +1,1162 @@
+{
+  "render": {
+    "width": 960,
+    "height": 600,
+    "spp": 256,
+    "max_depth": 10,
+    "sampler": "halton",
+    "integrator": "adaptive",
+    "firefly_clamp": 24
+  },
+  "postprocess": {
+    "tonemap": "aces",
+    "exposure": -0.6,
+    "denoise": true,
+    "bloom": true,
+    "bloom_threshold": 1,
+    "bloom_intensity": 0.055
+  },
+  "camera": {
+    "type": "thinlens",
+    "eye": [
+      0,
+      1.73,
+      -6.8
+    ],
+    "target": [
+      0,
+      1.33,
+      0
+    ],
+    "fov": 28.2,
+    "focus_distance": 6.79,
+    "aperture_radius": 0.268,
+    "bokeh_texture": "../assets/hero_optics/bokeh_star.png"
+  },
+  "environment": {
+    "type": "envmap",
+    "texture": "sky",
+    "scale": 0.25
+  },
+  "textures": {
+    "sky": {
+      "type": "image",
+      "file": "../assets/hero_optics/dikhololo_night_1k.exr"
+    },
+    "twilight": {
+      "type": "image",
+      "file": "../assets/hero_optics/twilight.png",
+      "linear": true,
+      "border": "clamp"
+    }
+  },
+  "materials": {
+    "brass": {
+      "type": "rough_conductor",
+      "roughness": 0.16,
+      "albedo": [
+        0.94,
+        0.56,
+        0.21
+      ]
+    },
+    "lamp": {
+      "type": "emissive"
+    },
+    "onyx": {
+      "type": "principled",
+      "roughness": 0.19,
+      "albedo": [
+        0.011,
+        0.023,
+        0.048
+      ],
+      "metallic": 0.56
+    },
+    "frost": {
+      "type": "rough_dielectric",
+      "roughness": 0.15,
+      "ior": 1.48,
+      "albedo": [
+        0.81,
+        0.98,
+        1
+      ]
+    },
+    "film_405": {
+      "type": "iridescent",
+      "metallic": 0.0,
+      "roughness": 0.003,
+      "film_thickness_nm": 405,
+      "film_ior": 1.41,
+      "ior": 1.001,
+      "albedo": [
+        0.99,
+        0.99,
+        0.99
+      ]
+    },
+    "film_560": {
+      "type": "iridescent",
+      "metallic": 0.0,
+      "roughness": 0.003,
+      "film_thickness_nm": 560,
+      "film_ior": 1.41,
+      "ior": 1.001,
+      "albedo": [
+        0.99,
+        0.99,
+        0.99
+      ]
+    },
+    "film_320": {
+      "type": "iridescent",
+      "metallic": 0.0,
+      "roughness": 0.003,
+      "film_thickness_nm": 320,
+      "film_ior": 1.41,
+      "ior": 1.001,
+      "albedo": [
+        0.99,
+        0.99,
+        0.99
+      ]
+    },
+    "film_680": {
+      "type": "iridescent",
+      "metallic": 0.0,
+      "roughness": 0.003,
+      "film_thickness_nm": 680,
+      "film_ior": 1.41,
+      "ior": 1.001,
+      "albedo": [
+        0.99,
+        0.99,
+        0.99
+      ]
+    },
+    "film_490": {
+      "type": "iridescent",
+      "metallic": 0.0,
+      "roughness": 0.003,
+      "film_thickness_nm": 490,
+      "film_ior": 1.41,
+      "ior": 1.001,
+      "albedo": [
+        0.99,
+        0.99,
+        0.99
+      ]
+    },
+    "film_630": {
+      "type": "iridescent",
+      "metallic": 0.0,
+      "roughness": 0.003,
+      "film_thickness_nm": 630,
+      "film_ior": 1.41,
+      "ior": 1.001,
+      "albedo": [
+        0.99,
+        0.99,
+        0.99
+      ]
+    },
+    "film_280": {
+      "type": "iridescent",
+      "metallic": 0.0,
+      "roughness": 0.003,
+      "film_thickness_nm": 280,
+      "film_ior": 1.41,
+      "ior": 1.001,
+      "albedo": [
+        0.99,
+        0.99,
+        0.99
+      ]
+    },
+    "film_305": {
+      "type": "iridescent",
+      "metallic": 0.0,
+      "roughness": 0.003,
+      "film_thickness_nm": 305,
+      "film_ior": 1.41,
+      "ior": 1.001,
+      "albedo": [
+        0.99,
+        0.99,
+        0.99
+      ]
+    },
+    "film_350": {
+      "type": "iridescent",
+      "metallic": 0.0,
+      "roughness": 0.003,
+      "film_thickness_nm": 350,
+      "film_ior": 1.41,
+      "ior": 1.001,
+      "albedo": [
+        0.99,
+        0.99,
+        0.99
+      ]
+    },
+    "film_390": {
+      "type": "iridescent",
+      "metallic": 0.0,
+      "roughness": 0.003,
+      "film_thickness_nm": 390,
+      "film_ior": 1.41,
+      "ior": 1.001,
+      "albedo": [
+        0.99,
+        0.99,
+        0.99
+      ]
+    }
+  },
+  "objects": [
+    {
+      "type": "rectangle",
+      "material": "lamp",
+      "transform": {
+        "translate": [
+          0,
+          -1.15,
+          42
+        ],
+        "scale": [
+          22,
+          14,
+          1
+        ],
+        "rotate_deg": [
+          0,
+          180,
+          0
+        ]
+      },
+      "emission": "twilight"
+    },
+    {
+      "type": "rectangle",
+      "material": "onyx",
+      "transform": {
+        "translate": [
+          0,
+          -0.001,
+          0
+        ],
+        "scale": [
+          24,
+          1.85,
+          1
+        ],
+        "rotate_deg": [
+          -90,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "mesh",
+      "material": "onyx",
+      "transform": {
+        "translate": [
+          0,
+          0,
+          0
+        ],
+        "scale": 1,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "file": "../assets/hero_optics/plinth.ply"
+    },
+    {
+      "type": "mesh",
+      "material": "brass",
+      "transform": {
+        "translate": [
+          0,
+          0,
+          0
+        ],
+        "scale": 1,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "file": "../assets/hero_optics/band.ply"
+    },
+    {
+      "type": "mesh",
+      "material": "brass",
+      "transform": {
+        "translate": [
+          0,
+          0.046,
+          0
+        ],
+        "scale": 0.857,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "file": "../assets/hero_optics/rim.ply"
+    },
+    {
+      "type": "mesh",
+      "material": "brass",
+      "transform": {
+        "translate": [
+          0,
+          0.245,
+          0
+        ],
+        "scale": 0.751,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "file": "../assets/hero_optics/rim.ply"
+    },
+    {
+      "type": "mesh",
+      "material": "frost",
+      "transform": {
+        "translate": [
+          0,
+          0,
+          0
+        ],
+        "scale": 1,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "file": "../assets/hero_optics/ribbon.ply"
+    },
+    {
+      "type": "mesh",
+      "material": "brass",
+      "transform": {
+        "translate": [
+          0,
+          0,
+          0
+        ],
+        "scale": 1,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "file": "../assets/hero_optics/vermeil.ply"
+    },
+    {
+      "type": "mesh",
+      "material": "brass",
+      "transform": {
+        "translate": [
+          0,
+          0,
+          0
+        ],
+        "scale": 1,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "file": "../assets/hero_optics/edge.ply"
+    },
+    {
+      "type": "sphere",
+      "material": "film_405",
+      "transform": {
+        "translate": [
+          -1.41,
+          1.64,
+          0.04
+        ],
+        "scale": 0.57,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "sphere",
+      "material": "film_560",
+      "transform": {
+        "translate": [
+          1.4,
+          0.95,
+          -0.08
+        ],
+        "scale": 0.46,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "sphere",
+      "material": "film_320",
+      "transform": {
+        "translate": [
+          0.14,
+          1.94,
+          -0.1
+        ],
+        "scale": 0.218,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "sphere",
+      "material": "film_680",
+      "transform": {
+        "translate": [
+          -1.06,
+          0.54,
+          -0.19
+        ],
+        "scale": 0.17,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "sphere",
+      "material": "film_490",
+      "transform": {
+        "translate": [
+          -0.81,
+          2.38,
+          0.22
+        ],
+        "scale": 0.21,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "sphere",
+      "material": "film_630",
+      "transform": {
+        "translate": [
+          1.235,
+          2.12,
+          0.1
+        ],
+        "scale": 0.26,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "sphere",
+      "material": "film_280",
+      "transform": {
+        "translate": [
+          1.82,
+          1.64,
+          -0.36
+        ],
+        "scale": 0.108,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "sphere",
+      "material": "film_305",
+      "transform": {
+        "translate": [
+          -1.89,
+          0.855,
+          0.35
+        ],
+        "scale": 0.095,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "sphere",
+      "material": "film_350",
+      "transform": {
+        "translate": [
+          -0.47,
+          2.67,
+          -0.38
+        ],
+        "scale": 0.085,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "sphere",
+      "material": "film_390",
+      "transform": {
+        "translate": [
+          1.16,
+          1.66,
+          0.02
+        ],
+        "scale": 0.078,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "rectangle",
+      "material": "lamp",
+      "transform": {
+        "translate": [
+          -4,
+          2.4,
+          -1
+        ],
+        "scale": [
+          1.35,
+          2.2,
+          1
+        ],
+        "rotate_deg": [
+          0,
+          78,
+          0
+        ]
+      },
+      "emission": [
+        4,
+        6,
+        9
+      ]
+    },
+    {
+      "type": "rectangle",
+      "material": "lamp",
+      "transform": {
+        "translate": [
+          4.1,
+          2.7,
+          0.35
+        ],
+        "scale": [
+          1.4,
+          2.6,
+          1
+        ],
+        "rotate_deg": [
+          0,
+          -96,
+          0
+        ]
+      },
+      "emission": [
+        8,
+        5,
+        3
+      ]
+    },
+    {
+      "type": "rectangle",
+      "material": "lamp",
+      "transform": {
+        "translate": [
+          0,
+          5,
+          0.25
+        ],
+        "scale": [
+          2.5,
+          1.35,
+          1
+        ],
+        "rotate_deg": [
+          90,
+          0,
+          0
+        ]
+      },
+      "emission": [
+        5,
+        6,
+        8
+      ]
+    },
+    {
+      "type": "rectangle",
+      "material": "lamp",
+      "transform": {
+        "translate": [
+          -2,
+          3.8,
+          -4
+        ],
+        "scale": [
+          1.45,
+          0.32,
+          1
+        ],
+        "rotate_deg": [
+          30,
+          25,
+          -20
+        ]
+      },
+      "emission": [
+        7,
+        7,
+        7
+      ]
+    },
+    {
+      "type": "rectangle",
+      "material": "lamp",
+      "transform": {
+        "translate": [
+          4.75,
+          1.25,
+          2.25
+        ],
+        "scale": [
+          0.24,
+          2.2,
+          1
+        ],
+        "rotate_deg": [
+          0,
+          -120,
+          0
+        ]
+      },
+      "emission": [
+        2,
+        5,
+        12
+      ]
+    },
+    {
+      "type": "rectangle",
+      "material": "lamp",
+      "transform": {
+        "translate": [
+          0.1,
+          2.98,
+          -3.3
+        ],
+        "scale": [
+          1.35,
+          0.055,
+          1
+        ],
+        "rotate_deg": [
+          20,
+          5,
+          8
+        ]
+      },
+      "emission": [
+        6,
+        7,
+        9
+      ]
+    },
+    {
+      "type": "rectangle",
+      "material": "lamp",
+      "transform": {
+        "translate": [
+          -1.95,
+          1.5,
+          -4
+        ],
+        "scale": [
+          0.07,
+          1.3,
+          1
+        ],
+        "rotate_deg": [
+          0,
+          12,
+          -20
+        ]
+      },
+      "emission": [
+        5,
+        6,
+        8
+      ]
+    },
+    {
+      "type": "rectangle",
+      "material": "lamp",
+      "transform": {
+        "translate": [
+          -5.9,
+          1.15,
+          2.25
+        ],
+        "scale": [
+          0.95,
+          1.2,
+          1
+        ],
+        "rotate_deg": [
+          0,
+          120,
+          0
+        ]
+      },
+      "emission": [
+        1,
+        4,
+        7
+      ]
+    },
+    {
+      "type": "sphere",
+      "material": "lamp",
+      "transform": {
+        "translate": [
+          -4.92,
+          0.4500000000000002,
+          6.8
+        ],
+        "scale": 0.048,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "emission": [
+        1,
+        11,
+        20
+      ]
+    },
+    {
+      "type": "sphere",
+      "material": "lamp",
+      "transform": {
+        "translate": [
+          -13.5,
+          -4.33,
+          34.0
+        ],
+        "scale": 0.14400000000000002,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "emission": [
+        28,
+        11,
+        2
+      ]
+    },
+    {
+      "type": "sphere",
+      "material": "lamp",
+      "transform": {
+        "translate": [
+          -3.24,
+          -0.44999999999999973,
+          6.8
+        ],
+        "scale": 0.048,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "emission": [
+        20,
+        1.7,
+        7
+      ]
+    },
+    {
+      "type": "sphere",
+      "material": "lamp",
+      "transform": {
+        "translate": [
+          -1.4296799999999998,
+          0.5489599999999999,
+          4.624
+        ],
+        "scale": 0.04032,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "emission": [
+        1,
+        11,
+        20
+      ]
+    },
+    {
+      "type": "sphere",
+      "material": "lamp",
+      "transform": {
+        "translate": [
+          -1.26,
+          1.21,
+          6.8
+        ],
+        "scale": 0.048,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "emission": [
+        0.7,
+        12,
+        6
+      ]
+    },
+    {
+      "type": "sphere",
+      "material": "lamp",
+      "transform": {
+        "translate": [
+          -8.34,
+          7.25,
+          34.0
+        ],
+        "scale": 0.14400000000000002,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "emission": [
+        28,
+        11,
+        2
+      ]
+    },
+    {
+      "type": "sphere",
+      "material": "lamp",
+      "transform": {
+        "translate": [
+          -3.51,
+          3.152,
+          5.44
+        ],
+        "scale": 0.0432,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "emission": [
+        1,
+        11,
+        20
+      ]
+    },
+    {
+      "type": "sphere",
+      "material": "lamp",
+      "transform": {
+        "translate": [
+          -9.52,
+          4.25,
+          20.4
+        ],
+        "scale": 0.096,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "emission": [
+        20,
+        1.7,
+        7
+      ]
+    },
+    {
+      "type": "sphere",
+      "material": "lamp",
+      "transform": {
+        "translate": [
+          -3.4560000000000004,
+          2.1508000000000003,
+          4.08
+        ],
+        "scale": 0.038400000000000004,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "emission": [
+        28,
+        11,
+        2
+      ]
+    },
+    {
+      "type": "sphere",
+      "material": "lamp",
+      "transform": {
+        "translate": [
+          -0.24,
+          3.7500000000000004,
+          6.8
+        ],
+        "scale": 0.048,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "emission": [
+        28,
+        11,
+        2
+      ]
+    },
+    {
+      "type": "sphere",
+      "material": "lamp",
+      "transform": {
+        "translate": [
+          4.32,
+          5.65,
+          20.4
+        ],
+        "scale": 0.096,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "emission": [
+        1,
+        11,
+        20
+      ]
+    },
+    {
+      "type": "sphere",
+      "material": "lamp",
+      "transform": {
+        "translate": [
+          3.24,
+          3.15,
+          6.8
+        ],
+        "scale": 0.048,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "emission": [
+        28,
+        11,
+        2
+      ]
+    },
+    {
+      "type": "sphere",
+      "material": "lamp",
+      "transform": {
+        "translate": [
+          10.8,
+          3.18,
+          27.2
+        ],
+        "scale": 0.12,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "emission": [
+        28,
+        11,
+        2
+      ]
+    },
+    {
+      "type": "sphere",
+      "material": "lamp",
+      "transform": {
+        "translate": [
+          4.82,
+          1.5100000000000002,
+          6.8
+        ],
+        "scale": 0.048,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "emission": [
+        1,
+        11,
+        20
+      ]
+    },
+    {
+      "type": "sphere",
+      "material": "lamp",
+      "transform": {
+        "translate": [
+          12.350000000000001,
+          -2.6199999999999997,
+          27.2
+        ],
+        "scale": 0.12,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "emission": [
+        20,
+        1.7,
+        7
+      ]
+    },
+    {
+      "type": "sphere",
+      "material": "lamp",
+      "transform": {
+        "translate": [
+          6.2250000000000005,
+          -1.5519999999999996,
+          13.6
+        ],
+        "scale": 0.07200000000000001,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "emission": [
+        0.7,
+        12,
+        6
+      ]
+    },
+    {
+      "type": "sphere",
+      "material": "lamp",
+      "transform": {
+        "translate": [
+          3.43,
+          2.32,
+          6.8
+        ],
+        "scale": 0.048,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "emission": [
+        28,
+        11,
+        2
+      ]
+    },
+    {
+      "type": "sphere",
+      "material": "lamp",
+      "transform": {
+        "translate": [
+          3.14,
+          0.6099999999999999,
+          20.4
+        ],
+        "scale": 0.096,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "emission": [
+        28,
+        11,
+        2
+      ]
+    }
+  ]
+}

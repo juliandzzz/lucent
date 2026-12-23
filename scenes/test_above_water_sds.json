@@ -1,0 +1,13 @@
+{
+  "render": {"width": 32, "height": 32, "integrator": "adaptive", "spp": 32, "max_depth": 5, "sampler": "independent"},
+  "camera": {"type": "perspective", "eye": [0.02, 2.6, -0.07], "target": [0, 0, 0], "up": [0, 0, 1], "fov": 26},
+  "lights": [{"type": "directional", "direction": [0.22, 1, -0.12], "radiance": [4, 4, 4]}],
+  "materials": {
+    "water": {"type": "dielectric", "ior": 1.333, "albedo": [1, 1, 1]},
+    "floor": {"type": "diffuse", "albedo": [0.8, 0.8, 0.8]}
+  },
+  "objects": [
+    {"type": "mesh", "file": "above_water_sds_sheet.obj", "material": "water"},
+    {"type": "rectangle", "material": "floor", "transform": {"rotate_deg": [-90, 0, 0], "scale": [1.25, 1.25, 1]}}
+  ]
+}

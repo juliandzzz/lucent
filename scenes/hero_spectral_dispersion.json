@@ -1,0 +1,360 @@
+{
+  "render": {
+    "width": 960,
+    "height": 600,
+    "spp": 256,
+    "max_depth": 20,
+    "integrator": "mmlt",
+    "sampler": "independent",
+    "firefly_clamp": 0
+  },
+  "postprocess": {
+    "denoise": true,
+    "tonemap": "aces",
+    "exposure": -0.18,
+    "bloom": true,
+    "bloom_threshold": 1.35,
+    "bloom_intensity": 0.07,
+    "vignette": 0.35
+  },
+  "camera": {
+    "type": "perspective",
+    "eye": [
+      0,
+      4.9,
+      -5.8
+    ],
+    "target": [
+      0,
+      0.72,
+      0.35
+    ],
+    "up": [
+      0,
+      1,
+      0
+    ],
+    "fov": 28
+  },
+  "textures": {
+    "stone": {
+      "type": "image",
+      "file": "../assets/hero_caustics/travertine.png",
+      "scale": [
+        1.8,
+        1.8
+      ]
+    },
+    "stone_nor": {
+      "type": "normal",
+      "file": "../assets/hero_caustics/travertine_nor.png",
+      "linear": true,
+      "scale": [
+        1.8,
+        1.8
+      ]
+    },
+    "stone_rough": {
+      "type": "image",
+      "file": "../assets/hero_caustics/travertine_rough.png",
+      "linear": true,
+      "scale": [
+        1.8,
+        1.8
+      ]
+    },
+    "studio_env": {
+      "type": "image",
+      "file": "../assets/hero_optics/studio_small_08_1k.exr"
+    }
+  },
+  "materials": {
+    "counter": {
+      "type": "principled",
+      "albedo": "stone",
+      "roughness": "stone_rough",
+      "specular": 0.48
+    },
+    "backdrop": {
+      "type": "diffuse",
+      "albedo": [
+        0.016,
+        0.022,
+        0.034
+      ]
+    },
+    "diamond": {
+      "type": "dielectric",
+      "ior": 2.417,
+      "abbe_vd": 14,
+      "albedo": [
+        0.99,
+        0.995,
+        1
+      ]
+    },
+    "flint_crystal": {
+      "type": "dielectric",
+      "ior": 1.72,
+      "abbe_vd": 16,
+      "albedo": [
+        0.99,
+        0.99,
+        0.995
+      ]
+    },
+    "lead_glass": {
+      "type": "rough_dielectric",
+      "ior": 1.65,
+      "abbe_vd": 24,
+      "roughness": 0.006,
+      "albedo": [
+        0.985,
+        0.992,
+        1
+      ]
+    },
+    "warm_rim": {
+      "type": "emissive",
+      "emission": [
+        4.8,
+        3.6,
+        2.5
+      ]
+    },
+    "cool_fill": {
+      "type": "emissive",
+      "emission": [
+        2.8,
+        4,
+        5.6
+      ]
+    },
+    "key_beam": {
+      "type": "emissive",
+      "emission": [
+        38000,
+        36000,
+        34000
+      ]
+    },
+    "studio_canopy": {
+      "type": "emissive",
+      "emission": [
+        4.2,
+        4.3,
+        4.6
+      ]
+    },
+    "accent_strip": {
+      "type": "emissive",
+      "emission": [
+        3.2,
+        3.4,
+        3.8
+      ]
+    }
+  },
+  "objects": [
+    {
+      "type": "mesh",
+      "file": "../assets/hero_caustics/brilliant.ply",
+      "material": "diamond",
+      "transform": {
+        "translate": [
+          0.78,
+          0.08,
+          0.72
+        ],
+        "scale": 1.45,
+        "rotate_deg": [
+          -56,
+          -34,
+          38
+        ]
+      }
+    },
+    {
+      "type": "mesh",
+      "file": "../assets/hero_caustics/goblet.ply",
+      "material": "lead_glass",
+      "transform": {
+        "translate": [
+          -1.18,
+          0,
+          0.35
+        ],
+        "scale": 0.95,
+        "rotate_deg": [
+          0,
+          15,
+          0
+        ]
+      }
+    },
+    {
+      "type": "sphere",
+      "material": "flint_crystal",
+      "center": [
+        -0.08,
+        0.52,
+        -0.78
+      ],
+      "radius": 0.52
+    },
+    {
+      "type": "rectangle",
+      "material": "counter",
+      "normal_map": "stone_nor",
+      "normal_strength": 0.35,
+      "transform": {
+        "translate": [
+          0,
+          0,
+          1.6
+        ],
+        "rotate_deg": [
+          -90,
+          0,
+          0
+        ],
+        "scale": [
+          5.5,
+          5.5,
+          1
+        ]
+      }
+    },
+    {
+      "type": "rectangle",
+      "material": "backdrop",
+      "transform": {
+        "translate": [
+          0,
+          2.2,
+          6.2
+        ],
+        "rotate_deg": [
+          0,
+          180,
+          0
+        ],
+        "scale": [
+          6,
+          3,
+          1
+        ]
+      }
+    },
+    {
+      "type": "rectangle",
+      "material": "key_beam",
+      "transform": {
+        "translate": [
+          -3.2,
+          4.3,
+          -0.9
+        ],
+        "rotate_deg": [
+          50,
+          72,
+          0
+        ],
+        "scale": [
+          0.044,
+          0.044,
+          1
+        ]
+      }
+    },
+    {
+      "type": "rectangle",
+      "material": "warm_rim",
+      "transform": {
+        "translate": [
+          -3.6,
+          1.7,
+          -1.9
+        ],
+        "rotate_deg": [
+          0,
+          88,
+          0
+        ],
+        "scale": [
+          0.16,
+          1.4,
+          1
+        ]
+      }
+    },
+    {
+      "type": "rectangle",
+      "material": "cool_fill",
+      "transform": {
+        "translate": [
+          3.6,
+          1.6,
+          -0.3
+        ],
+        "rotate_deg": [
+          0,
+          -90,
+          0
+        ],
+        "scale": [
+          0.45,
+          1.4,
+          1
+        ]
+      }
+    },
+    {
+      "type": "rectangle",
+      "material": "studio_canopy",
+      "transform": {
+        "translate": [
+          1.6,
+          4.4,
+          -0.5
+        ],
+        "rotate_deg": [
+          72,
+          -32,
+          0
+        ],
+        "scale": [
+          0.55,
+          2.2,
+          1
+        ]
+      }
+    },
+    {
+      "type": "rectangle",
+      "material": "accent_strip",
+      "transform": {
+        "translate": [
+          -0.8,
+          4.2,
+          2.4
+        ],
+        "rotate_deg": [
+          122,
+          18,
+          0
+        ],
+        "scale": [
+          1.6,
+          0.42,
+          1
+        ]
+      }
+    }
+  ],
+  "environment": {
+    "type": "envmap",
+    "texture": "studio_env",
+    "scale": 0.16
+  }
+}

@@ -1,0 +1,41 @@
+{
+  // Feature E: Signed Distance Fields (Mandelbulb fractal + Smooth CSG)
+  "render": { "width": 640, "height": 480, "spp": 128, "max_depth": 6, "integrator": "adaptive", "sampler": "halton" },
+  "postprocess": { "denoise": true, "tonemap": "aces", "exposure": 0.0, "bloom": true, "bloom_threshold": 1.4, "bloom_intensity": 0.12 },
+  "camera": { "type": "perspective", "eye": [0.0, 1.1, 3.6], "target": [0.0, 0.75, 0.0], "up": [0.0, 1.0, 0.0], "fov": 38.0 },
+  "textures": {
+    "env": { "type": "image", "file": "../assets/textures/kloofendal_overcast_1k.hdr" }
+  },
+  "environment": { "type": "envmap", "texture": "env", "scale": 0.85 },
+  "materials": {
+    "floor": { "type": "principled", "albedo": [0.22, 0.24, 0.28], "roughness": 0.3, "metallic": 0.1 },
+    "fractal_gold": { "type": "iridescent", "film_thickness_nm": 410.0, "film_ior": 1.42, "eta": [0.35, 0.45, 1.2], "k": [3.0, 2.5, 2.0], "metallic": 1.0, "roughness": 0.18, "albedo": [0.95, 0.82, 0.55] },
+    "csg_ceramic": { "type": "principled", "albedo": [0.85, 0.25, 0.22], "roughness": 0.15, "metallic": 0.0 }
+  },
+  "lights": [
+    { "type": "point", "position": [2.5, 3.2, 2.5], "power": [140.0, 125.0, 105.0] }
+  ],
+  "objects": [
+    { "type": "rectangle", "material": "floor", "transform": { "translate": [0.0, 0.0, 0.0], "rotate_deg": [-90.0, 0.0, 0.0], "scale": [6.0, 6.0, 1.0] } },
+    {
+      "type": "sdf", "material": "fractal_gold",
+      "bounds_min": [-1.4, -1.4, -1.4], "bounds_max": [1.4, 1.4, 1.4], "max_steps": 140,
+      "tree": { "op": "mandelbulb", "power": 8.0, "iterations": 8 },
+      "transform": { "translate": [-0.75, 0.95, 0.0], "scale": 0.72 }
+    },
+    {
+      "type": "sdf", "material": "csg_ceramic",
+      "bounds_min": [-1.2, -1.2, -1.2], "bounds_max": [1.2, 1.2, 1.2], "max_steps": 128,
+      "tree": {
+        "op": "smooth_union", "k": 0.22,
+        "left": { "op": "torus", "center": [0.0, 0.0, 0.0], "major": 0.65, "minor": 0.2 },
+        "right": {
+          "op": "subtract",
+          "left": { "op": "box", "center": [0.0, 0.0, 0.0], "half_extents": [0.42, 0.42, 0.42] },
+          "right": { "op": "sphere", "center": [0.0, 0.0, 0.0], "radius": 0.52 }
+        }
+      },
+      "transform": { "translate": [0.95, 0.8, 0.15], "rotate_deg": [25.0, -30.0, 0.0], "scale": 0.75 }
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  // Feature N.3: Realistic Multi-Element Optical Lens (50mm f/2 Double Gauss) + Stanford Bunny
+  "render": { "width": 640, "height": 480, "spp": 128, "max_depth": 8, "integrator": "adaptive", "sampler": "halton" },
+  "postprocess": { "denoise": true, "tonemap": "aces", "exposure": 0.2 },
+  "camera": {
+    "type": "realistic", "preset": "double_gauss",
+    "eye": [0.0, 0.85, 3.3], "target": [0.0, 0.65, 0.0], "up": [0.0, 1.0, 0.0],
+    "sensor_width": 36.0, "focus_distance": 3.2, "aperture_radius": 10.0
+  },
+  "textures": {
+    "env": { "type": "image", "file": "../assets/textures/autumn_field_1k.exr" }
+  },
+  "environment": { "type": "envmap", "texture": "env", "scale": 1.0 },
+  "materials": {
+    "floor": { "type": "diffuse", "albedo": [0.5, 0.5, 0.52] },
+    "bunny_ceramic": { "type": "principled", "albedo": [0.92, 0.84, 0.72], "roughness": 0.18, "metallic": 0.0 }
+  },
+  "objects": [
+    { "type": "rectangle", "material": "floor", "transform": { "translate": [0.0, 0.0, 0.0], "rotate_deg": [-90.0, 0.0, 0.0], "scale": [6.0, 6.0, 1.0] } },
+    { "type": "mesh", "file": "../assets/meshes/bunny.ply", "material": "bunny_ceramic", "transform": { "translate": [0.05, 0.0, 0.0], "rotate_deg": [-90.0, 20.0, 0.0], "scale": 0.85 } }
+  ]
+}

@@ -1,0 +1,4481 @@
+{
+  "render": {
+    "width": 1280,
+    "height": 800,
+    "spp": 128,
+    "max_depth": 16,
+    "sampler": "halton",
+    "integrator": "adaptive",
+    "firefly_clamp": 6.5
+  },
+  "postprocess": {
+    "denoise": true,
+    "denoise_blend": 1.0,
+    "tonemap": "aces",
+    "exposure": 2.85,
+    "bloom": true,
+    "bloom_threshold": 1.5,
+    "bloom_intensity": 0.055,
+    "vignette": 0.145
+  },
+  "camera": {
+    "type": "realistic",
+    "preset": "nikkor_z_85_f12",
+    "eye": [
+      0.162,
+      0.52,
+      0.76
+    ],
+    "target": [
+      0.017,
+      0.017,
+      0.011
+    ],
+    "sensor_width": 19.6,
+    "focus_distance": 0.902812560463505,
+    "f_number": 4.5,
+    "aperture_blades": 11,
+    "spectral_lens": false,
+    "ghost_intensity": 0.15
+  },
+  "environment": {
+    "type": "constant",
+    "color": [
+      0.018,
+      0.023,
+      0.033
+    ]
+  },
+  "lights": [
+    {
+      "type": "directional",
+      "direction": [
+        0.87,
+        0.66,
+        -0.49
+      ],
+      "radiance": [
+        34,
+        24,
+        14
+      ]
+    }
+  ],
+  "media": {
+    "airlight": {
+      "type": "homogeneous",
+      "sigma_a": [
+        0.002,
+        0.004,
+        0.008
+      ],
+      "sigma_s": [
+        0.014,
+        0.013,
+        0.012
+      ],
+      "g": 0.38
+    },
+    "emerald": {
+      "type": "homogeneous",
+      "sigma_a": [
+        294,
+        14,
+        76
+      ],
+      "sigma_s": [
+        0,
+        0,
+        0
+      ]
+    },
+    "garnet": {
+      "type": "homogeneous",
+      "sigma_a": [
+        14,
+        489,
+        251
+      ],
+      "sigma_s": [
+        0,
+        0,
+        0
+      ]
+    },
+    "malt": {
+      "type": "homogeneous",
+      "sigma_a": [
+        1.15,
+        20,
+        73
+      ],
+      "sigma_s": [
+        0.12,
+        0.08,
+        0.04
+      ],
+      "g": 0.32
+    }
+  },
+  "textures": {
+    "heartwood": {
+      "type": "image",
+      "file": "../assets/scene_gemologist/heartwood.png",
+      "border": "clamp"
+    },
+    "wood_nor": {
+      "type": "normal",
+      "file": "../assets/scene_gemologist/wood_nor.png",
+      "border": "clamp"
+    },
+    "wood_rough": {
+      "type": "image",
+      "file": "../assets/scene_gemologist/wood_rough.png",
+      "linear": true,
+      "border": "clamp"
+    },
+    "veneer": {
+      "type": "image",
+      "file": "../assets/scene_gemologist/veneer.png",
+      "border": "clamp"
+    },
+    "lip_nor": {
+      "type": "normal",
+      "file": "../assets/scene_gemologist/lip_nor.png",
+      "border": "clamp"
+    },
+    "lip_rough": {
+      "type": "image",
+      "file": "../assets/scene_gemologist/lip_rough.png",
+      "linear": true,
+      "border": "clamp"
+    },
+    "midnight": {
+      "type": "image",
+      "file": "../assets/scene_gemologist/midnight.png"
+    },
+    "pile": {
+      "type": "normal",
+      "file": "../assets/scene_gemologist/pile.png"
+    },
+    "brass_nor": {
+      "type": "normal",
+      "file": "../assets/scene_gemologist/brass_nor.png"
+    },
+    "brass_rough": {
+      "type": "image",
+      "file": "../assets/scene_gemologist/brass_rough.png",
+      "linear": true
+    },
+    "engraving": {
+      "type": "image",
+      "file": "../assets/scene_gemologist/engraving.png"
+    },
+    "appraisal": {
+      "type": "image",
+      "file": "../assets/scene_gemologist/appraisal.png",
+      "border": "clamp"
+    },
+    "paper_nor": {
+      "type": "normal",
+      "file": "../assets/scene_gemologist/paper_nor.png",
+      "border": "clamp"
+    },
+    "paper_rough": {
+      "type": "image",
+      "file": "../assets/scene_gemologist/paper_rough.png",
+      "linear": true,
+      "border": "clamp"
+    }
+  },
+  "materials": {
+    "wood": {
+      "type": "principled",
+      "albedo": "heartwood",
+      "roughness": "wood_rough",
+      "specular": 0.37
+    },
+    "walnut_lip": {
+      "type": "principled",
+      "albedo": "veneer",
+      "roughness": "lip_rough"
+    },
+    "charcoal": {
+      "type": "fabric",
+      "albedo": "midnight",
+      "roughness": 0.85,
+      "sheen_weight": 0.64,
+      "sheen_roughness": 0.29,
+      "sheen_color": [
+        0.105,
+        0.17,
+        0.285
+      ],
+      "translucency": 0.0,
+      "yarn_specular": 0.0
+    },
+    "seal": {
+      "type": "fabric",
+      "albedo": [
+        0.104,
+        0.013,
+        0.024
+      ],
+      "roughness": 0.85,
+      "sheen_weight": 0.67,
+      "sheen_roughness": 0.32,
+      "sheen_color": [
+        0.355,
+        0.089,
+        0.143
+      ],
+      "translucency": 0.0,
+      "yarn_specular": 0.0
+    },
+    "hide": {
+      "type": "micrograin",
+      "coverage": 0.46,
+      "albedo": [
+        0.085,
+        0.024,
+        0.011
+      ],
+      "roughness": 0.72,
+      "substrate_albedo": [
+        0.055,
+        0.009,
+        0.006
+      ],
+      "substrate_roughness": 0.47
+    },
+    "ebony": {
+      "type": "principled",
+      "albedo": [
+        0.01,
+        0.009,
+        0.008
+      ],
+      "roughness": 0.33
+    },
+    "brass": {
+      "type": "rough_conductor",
+      "albedo": [
+        0.9,
+        0.57,
+        0.214
+      ],
+      "roughness": "brass_rough",
+      "anisotropy": 0.34
+    },
+    "gold": {
+      "type": "rough_conductor",
+      "albedo": [
+        0.98,
+        0.72,
+        0.321
+      ],
+      "roughness": 0.112
+    },
+    "aged": {
+      "type": "rough_conductor",
+      "albedo": [
+        0.49,
+        0.247,
+        0.067
+      ],
+      "roughness": 0.31,
+      "anisotropy": 0.52
+    },
+    "diamond": {
+      "type": "dielectric",
+      "ior": 2.417,
+      "abbe_vd": 55.3,
+      "albedo": [
+        1,
+        1,
+        1
+      ]
+    },
+    "emerald": {
+      "type": "dielectric",
+      "ior": 1.58,
+      "albedo": [
+        1,
+        1,
+        1
+      ]
+    },
+    "garnet": {
+      "type": "dielectric",
+      "ior": 1.77,
+      "albedo": [
+        1,
+        1,
+        1
+      ]
+    },
+    "loupe": {
+      "type": "wave_optics",
+      "albedo": [
+        0.955,
+        0.99,
+        1
+      ],
+      "ior": 1.58,
+      "film_ior": 1.38,
+      "film_thickness_nm": 360.0,
+      "transmission": 0.97,
+      "particle_radius_um": 9,
+      "packing_fraction": 0.23,
+      "polydispersity": 0.14,
+      "haze": 0.105,
+      "roughness": 0.006
+    },
+    "paper": {
+      "type": "principled",
+      "albedo": "appraisal",
+      "roughness": "paper_rough",
+      "specular": 0.28
+    },
+    "silk": {
+      "type": "diffuse",
+      "albedo": [
+        0.62,
+        0.49,
+        0.35
+      ],
+      "roughness": 0.95
+    },
+    "linen": {
+      "type": "diffuse",
+      "albedo": [
+        0.83,
+        0.84,
+        0.86
+      ]
+    },
+    "water": {
+      "type": "dielectric",
+      "ior": 1.333
+    },
+    "glass": {
+      "type": "dielectric",
+      "ior": 1.52
+    },
+    "wet": {
+      "type": "dielectric",
+      "ior": 0.8914473684210527
+    },
+    "whisky": {
+      "type": "dielectric",
+      "ior": 1.355
+    },
+    "light": {
+      "type": "emissive"
+    },
+    "air": {
+      "type": "medium_boundary"
+    },
+    "plaster": {
+      "type": "diffuse",
+      "albedo": [
+        0.26,
+        0.205,
+        0.152
+      ],
+      "roughness": 0.9
+    },
+    "signed": {
+      "type": "rough_conductor",
+      "albedo": "engraving",
+      "roughness": "brass_rough",
+      "anisotropy": 0.32
+    }
+  },
+  "objects": [
+    {
+      "type": "mesh",
+      "material": "wood",
+      "transform": {
+        "translate": [
+          -0.0,
+          0.0,
+          0.0
+        ],
+        "scale": 0.001,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "file": "../assets/scene_gemologist/bench.ply",
+      "normal_map": "wood_nor"
+    },
+    {
+      "type": "cube",
+      "material": "plaster",
+      "transform": {
+        "translate": [
+          0.17,
+          0.23,
+          -0.306
+        ],
+        "scale": [
+          0.191,
+          0.73,
+          0.018
+        ],
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "plaster",
+      "transform": {
+        "translate": [
+          -0.352,
+          0.23,
+          -0.306
+        ],
+        "scale": [
+          0.255,
+          0.73,
+          0.018
+        ],
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "wood",
+      "transform": {
+        "translate": [
+          0.063,
+          0.213,
+          -0.292
+        ],
+        "scale": [
+          0.021,
+          0.65,
+          0.032
+        ],
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "wood",
+      "transform": {
+        "translate": [
+          -0.063,
+          0.213,
+          -0.292
+        ],
+        "scale": [
+          0.021,
+          0.65,
+          0.032
+        ],
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "wood",
+      "transform": {
+        "translate": [
+          -0.056,
+          -0.095,
+          -0.312
+        ],
+        "scale": [
+          0.322,
+          0.0026,
+          0.026
+        ],
+        "rotate_deg": [
+          19,
+          0,
+          5
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "wood",
+      "transform": {
+        "translate": [
+          -0.056,
+          -0.069,
+          -0.312
+        ],
+        "scale": [
+          0.322,
+          0.0026,
+          0.026
+        ],
+        "rotate_deg": [
+          19,
+          0,
+          5
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "wood",
+      "transform": {
+        "translate": [
+          -0.056,
+          -0.043,
+          -0.312
+        ],
+        "scale": [
+          0.322,
+          0.0026,
+          0.026
+        ],
+        "rotate_deg": [
+          19,
+          0,
+          5
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "wood",
+      "transform": {
+        "translate": [
+          -0.056,
+          -0.017,
+          -0.312
+        ],
+        "scale": [
+          0.322,
+          0.0026,
+          0.026
+        ],
+        "rotate_deg": [
+          19,
+          0,
+          5
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "wood",
+      "transform": {
+        "translate": [
+          -0.056,
+          0.009,
+          -0.312
+        ],
+        "scale": [
+          0.322,
+          0.0026,
+          0.026
+        ],
+        "rotate_deg": [
+          19,
+          0,
+          5
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "wood",
+      "transform": {
+        "translate": [
+          -0.056,
+          0.035,
+          -0.312
+        ],
+        "scale": [
+          0.322,
+          0.0026,
+          0.026
+        ],
+        "rotate_deg": [
+          19,
+          0,
+          5
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "wood",
+      "transform": {
+        "translate": [
+          -0.056,
+          0.061,
+          -0.312
+        ],
+        "scale": [
+          0.322,
+          0.0026,
+          0.026
+        ],
+        "rotate_deg": [
+          19,
+          0,
+          5
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "wood",
+      "transform": {
+        "translate": [
+          -0.056,
+          0.087,
+          -0.312
+        ],
+        "scale": [
+          0.322,
+          0.0026,
+          0.026
+        ],
+        "rotate_deg": [
+          19,
+          0,
+          5
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "wood",
+      "transform": {
+        "translate": [
+          -0.056,
+          0.113,
+          -0.312
+        ],
+        "scale": [
+          0.322,
+          0.0026,
+          0.026
+        ],
+        "rotate_deg": [
+          19,
+          0,
+          5
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "wood",
+      "transform": {
+        "translate": [
+          -0.056,
+          0.139,
+          -0.312
+        ],
+        "scale": [
+          0.322,
+          0.0026,
+          0.026
+        ],
+        "rotate_deg": [
+          19,
+          0,
+          5
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "wood",
+      "transform": {
+        "translate": [
+          -0.056,
+          0.165,
+          -0.312
+        ],
+        "scale": [
+          0.322,
+          0.0026,
+          0.026
+        ],
+        "rotate_deg": [
+          19,
+          0,
+          5
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "wood",
+      "transform": {
+        "translate": [
+          -0.056,
+          0.191,
+          -0.312
+        ],
+        "scale": [
+          0.322,
+          0.0026,
+          0.026
+        ],
+        "rotate_deg": [
+          19,
+          0,
+          5
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "wood",
+      "transform": {
+        "translate": [
+          -0.056,
+          0.217,
+          -0.312
+        ],
+        "scale": [
+          0.322,
+          0.0026,
+          0.026
+        ],
+        "rotate_deg": [
+          19,
+          0,
+          5
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "wood",
+      "transform": {
+        "translate": [
+          -0.056,
+          0.243,
+          -0.312
+        ],
+        "scale": [
+          0.322,
+          0.0026,
+          0.026
+        ],
+        "rotate_deg": [
+          19,
+          0,
+          5
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "wood",
+      "transform": {
+        "translate": [
+          -0.056,
+          0.269,
+          -0.312
+        ],
+        "scale": [
+          0.322,
+          0.0026,
+          0.026
+        ],
+        "rotate_deg": [
+          19,
+          0,
+          5
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "wood",
+      "transform": {
+        "translate": [
+          -0.056,
+          0.295,
+          -0.312
+        ],
+        "scale": [
+          0.322,
+          0.0026,
+          0.026
+        ],
+        "rotate_deg": [
+          19,
+          0,
+          5
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "wood",
+      "transform": {
+        "translate": [
+          -0.056,
+          0.321,
+          -0.312
+        ],
+        "scale": [
+          0.322,
+          0.0026,
+          0.026
+        ],
+        "rotate_deg": [
+          19,
+          0,
+          5
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "wood",
+      "transform": {
+        "translate": [
+          -0.056,
+          0.347,
+          -0.312
+        ],
+        "scale": [
+          0.322,
+          0.0026,
+          0.026
+        ],
+        "rotate_deg": [
+          19,
+          0,
+          5
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "wood",
+      "transform": {
+        "translate": [
+          -0.056,
+          0.373,
+          -0.312
+        ],
+        "scale": [
+          0.322,
+          0.0026,
+          0.026
+        ],
+        "rotate_deg": [
+          19,
+          0,
+          5
+        ]
+      }
+    },
+    {
+      "type": "rectangle",
+      "material": "light",
+      "transform": {
+        "translate": [
+          -0.036,
+          0.02,
+          -0.434
+        ],
+        "scale": [
+          0.207,
+          0.17,
+          0.001
+        ],
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "emission": [
+        7.5,
+        5.8,
+        3.6
+      ]
+    },
+    {
+      "type": "cube",
+      "material": "ebony",
+      "transform": {
+        "translate": [
+          -0.31,
+          0.18,
+          0.055
+        ],
+        "scale": [
+          0.016,
+          0.46,
+          0.42
+        ],
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "ebony",
+      "transform": {
+        "translate": [
+          -0.0,
+          0.59,
+          0.13
+        ],
+        "scale": [
+          1.17,
+          0.016,
+          0.74
+        ],
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "ebony",
+      "transform": {
+        "translate": [
+          -0.0,
+          0.075,
+          1.16
+        ],
+        "scale": [
+          0.78,
+          0.68,
+          0.014
+        ],
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "air",
+      "transform": {
+        "translate": [
+          -0.0,
+          0.202,
+          -0.038
+        ],
+        "scale": [
+          0.8,
+          0.41,
+          0.66
+        ],
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "interior_medium": "airlight"
+    },
+    {
+      "type": "cube",
+      "material": "wood",
+      "transform": {
+        "translate": [
+          0.32173866610997076,
+          -0.05244473379387961,
+          -0.26997079606834656
+        ],
+        "scale": [
+          1.25,
+          0.002,
+          0.046
+        ],
+        "rotate_deg": [
+          11,
+          -50,
+          0
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "wood",
+      "transform": {
+        "translate": [
+          0.32173866610997076,
+          -0.011444733793879606,
+          -0.26997079606834656
+        ],
+        "scale": [
+          1.25,
+          0.002,
+          0.046
+        ],
+        "rotate_deg": [
+          11,
+          -50,
+          0
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "wood",
+      "transform": {
+        "translate": [
+          0.32173866610997076,
+          0.029555266206120392,
+          -0.26997079606834656
+        ],
+        "scale": [
+          1.25,
+          0.002,
+          0.046
+        ],
+        "rotate_deg": [
+          11,
+          -50,
+          0
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "wood",
+      "transform": {
+        "translate": [
+          0.32173866610997076,
+          0.07055526620612039,
+          -0.26997079606834656
+        ],
+        "scale": [
+          1.25,
+          0.002,
+          0.046
+        ],
+        "rotate_deg": [
+          11,
+          -50,
+          0
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "wood",
+      "transform": {
+        "translate": [
+          0.32173866610997076,
+          0.1115552662061204,
+          -0.26997079606834656
+        ],
+        "scale": [
+          1.25,
+          0.002,
+          0.046
+        ],
+        "rotate_deg": [
+          11,
+          -50,
+          0
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "wood",
+      "transform": {
+        "translate": [
+          0.32173866610997076,
+          0.1525552662061204,
+          -0.26997079606834656
+        ],
+        "scale": [
+          1.25,
+          0.002,
+          0.046
+        ],
+        "rotate_deg": [
+          11,
+          -50,
+          0
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "wood",
+      "transform": {
+        "translate": [
+          0.32173866610997076,
+          0.1935552662061204,
+          -0.26997079606834656
+        ],
+        "scale": [
+          1.25,
+          0.002,
+          0.046
+        ],
+        "rotate_deg": [
+          11,
+          -50,
+          0
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "wood",
+      "transform": {
+        "translate": [
+          0.32173866610997076,
+          0.23455526620612038,
+          -0.26997079606834656
+        ],
+        "scale": [
+          1.25,
+          0.002,
+          0.046
+        ],
+        "rotate_deg": [
+          11,
+          -50,
+          0
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "wood",
+      "transform": {
+        "translate": [
+          0.32173866610997076,
+          0.2755552662061204,
+          -0.26997079606834656
+        ],
+        "scale": [
+          1.25,
+          0.002,
+          0.046
+        ],
+        "rotate_deg": [
+          11,
+          -50,
+          0
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "wood",
+      "transform": {
+        "translate": [
+          0.32173866610997076,
+          0.3165552662061204,
+          -0.26997079606834656
+        ],
+        "scale": [
+          1.25,
+          0.002,
+          0.046
+        ],
+        "rotate_deg": [
+          11,
+          -50,
+          0
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "wood",
+      "transform": {
+        "translate": [
+          0.32173866610997076,
+          0.3575552662061204,
+          -0.26997079606834656
+        ],
+        "scale": [
+          1.25,
+          0.002,
+          0.046
+        ],
+        "rotate_deg": [
+          11,
+          -50,
+          0
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "wood",
+      "transform": {
+        "translate": [
+          0.32173866610997076,
+          0.3985552662061204,
+          -0.26997079606834656
+        ],
+        "scale": [
+          1.25,
+          0.002,
+          0.046
+        ],
+        "rotate_deg": [
+          11,
+          -50,
+          0
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "wood",
+      "transform": {
+        "translate": [
+          0.32173866610997076,
+          0.4395552662061204,
+          -0.26997079606834656
+        ],
+        "scale": [
+          1.25,
+          0.002,
+          0.046
+        ],
+        "rotate_deg": [
+          11,
+          -50,
+          0
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "wood",
+      "transform": {
+        "translate": [
+          0.32173866610997076,
+          0.4805552662061204,
+          -0.26997079606834656
+        ],
+        "scale": [
+          1.25,
+          0.002,
+          0.046
+        ],
+        "rotate_deg": [
+          11,
+          -50,
+          0
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "wood",
+      "transform": {
+        "translate": [
+          0.32173866610997076,
+          0.5215552662061205,
+          -0.26997079606834656
+        ],
+        "scale": [
+          1.25,
+          0.002,
+          0.046
+        ],
+        "rotate_deg": [
+          11,
+          -50,
+          0
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "wood",
+      "transform": {
+        "translate": [
+          0.32173866610997076,
+          0.5625552662061204,
+          -0.26997079606834656
+        ],
+        "scale": [
+          1.25,
+          0.002,
+          0.046
+        ],
+        "rotate_deg": [
+          11,
+          -50,
+          0
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "wood",
+      "transform": {
+        "translate": [
+          0.32173866610997076,
+          0.6035552662061204,
+          -0.26997079606834656
+        ],
+        "scale": [
+          1.25,
+          0.002,
+          0.046
+        ],
+        "rotate_deg": [
+          11,
+          -50,
+          0
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "wood",
+      "transform": {
+        "translate": [
+          0.32173866610997076,
+          0.6445552662061205,
+          -0.26997079606834656
+        ],
+        "scale": [
+          1.25,
+          0.002,
+          0.046
+        ],
+        "rotate_deg": [
+          11,
+          -50,
+          0
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "wood",
+      "transform": {
+        "translate": [
+          0.32173866610997076,
+          0.6855552662061204,
+          -0.26997079606834656
+        ],
+        "scale": [
+          1.25,
+          0.002,
+          0.046
+        ],
+        "rotate_deg": [
+          11,
+          -50,
+          0
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "wood",
+      "transform": {
+        "translate": [
+          0.32173866610997076,
+          0.7265552662061204,
+          -0.26997079606834656
+        ],
+        "scale": [
+          1.25,
+          0.002,
+          0.046
+        ],
+        "rotate_deg": [
+          11,
+          -50,
+          0
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "wood",
+      "transform": {
+        "translate": [
+          0.32173866610997076,
+          0.7675552662061205,
+          -0.26997079606834656
+        ],
+        "scale": [
+          1.25,
+          0.002,
+          0.046
+        ],
+        "rotate_deg": [
+          11,
+          -50,
+          0
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "hide",
+      "transform": {
+        "translate": [
+          0.4884764310648387,
+          0.2960552662061204,
+          -0.03392309381760393
+        ],
+        "scale": [
+          0.004,
+          0.9,
+          0.001
+        ],
+        "rotate_deg": [
+          0,
+          -50,
+          0
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "hide",
+      "transform": {
+        "translate": [
+          0.33163625430132304,
+          0.2960552662061204,
+          -0.22083793793863457
+        ],
+        "scale": [
+          0.004,
+          0.9,
+          0.001
+        ],
+        "rotate_deg": [
+          0,
+          -50,
+          0
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "hide",
+      "transform": {
+        "translate": [
+          0.1593691749053305,
+          0.2960552662061204,
+          -0.4261378486945207
+        ],
+        "scale": [
+          0.004,
+          0.9,
+          0.001
+        ],
+        "rotate_deg": [
+          0,
+          -50,
+          0
+        ]
+      }
+    },
+    {
+      "type": "rectangle",
+      "material": "light",
+      "transform": {
+        "translate": [
+          0.155,
+          0.215,
+          0.136
+        ],
+        "scale": [
+          0.092,
+          0.025,
+          0.001
+        ],
+        "rotate_deg": [
+          49,
+          -130,
+          0
+        ]
+      },
+      "emission": [
+        44,
+        49,
+        57
+      ]
+    },
+    {
+      "type": "cube",
+      "material": "linen",
+      "transform": {
+        "translate": [
+          -0.176,
+          0.113,
+          0.13
+        ],
+        "scale": [
+          0.153,
+          0.222,
+          0.002
+        ],
+        "rotate_deg": [
+          -19,
+          120,
+          0
+        ]
+      }
+    },
+    {
+      "type": "sphere",
+      "material": "plaster",
+      "instances": [
+        {
+          "translate": [
+            -0.05323645342518943,
+            0.14349247542352034,
+            -0.07111762383164222
+          ],
+          "scale": 7.4120428964456e-05
+        },
+        {
+          "translate": [
+            -0.14120381162059747,
+            0.16610988233988702,
+            -0.03467593060428953
+          ],
+          "scale": 2.396825167923346e-05
+        },
+        {
+          "translate": [
+            -0.07527722986185861,
+            0.13878889928910873,
+            -0.052604621805212824
+          ],
+          "scale": 5.051456587109972e-05
+        },
+        {
+          "translate": [
+            -0.16143434701762477,
+            0.07973133206594715,
+            -0.03922767102054982
+          ],
+          "scale": 4.2672470287346034e-05
+        },
+        {
+          "translate": [
+            -0.047412839287680225,
+            0.0567262984784781,
+            -0.15830525334593218
+          ],
+          "scale": 2.5328495663901222e-05
+        },
+        {
+          "translate": [
+            0.004778730447661158,
+            0.028543139532805458,
+            -0.09710244334523797
+          ],
+          "scale": 0.00011390578779121449
+        },
+        {
+          "translate": [
+            -0.0983190714680652,
+            0.042199424482046055,
+            -0.10546221735414216
+          ],
+          "scale": 9.193031171988409e-05
+        },
+        {
+          "translate": [
+            -0.0640491228874884,
+            0.11393231040008028,
+            -0.08397018156259457
+          ],
+          "scale": 8.529798678878603e-05
+        },
+        {
+          "translate": [
+            0.13039157440192387,
+            0.05166095074859552,
+            -0.043971759821260295
+          ],
+          "scale": 8.733146047174054e-05
+        },
+        {
+          "translate": [
+            -0.16220480323886988,
+            0.12673245933232208,
+            -0.08189434822262683
+          ],
+          "scale": 7.306017654664694e-05
+        },
+        {
+          "translate": [
+            -0.07326530287177649,
+            0.06114838757235925,
+            -0.12084309104769556
+          ],
+          "scale": 4.728100463505245e-05
+        },
+        {
+          "translate": [
+            -0.10876623605837814,
+            0.16353575153366076,
+            -0.06360664626824991
+          ],
+          "scale": 2.3183199224034772e-05
+        },
+        {
+          "translate": [
+            -0.16232521891402224,
+            0.038126599430239064,
+            -0.06593319790203703
+          ],
+          "scale": 6.78046429693798e-05
+        },
+        {
+          "translate": [
+            -0.11662864587624494,
+            0.07888445945865093,
+            0.005944941873259891
+          ],
+          "scale": 8.800141933692177e-05
+        },
+        {
+          "translate": [
+            -0.10329344030060776,
+            0.13094123044139974,
+            0.019045368667304306
+          ],
+          "scale": 7.096185080546066e-05
+        },
+        {
+          "translate": [
+            -0.15093487948561518,
+            0.15630073206544157,
+            -0.11893269818181443
+          ],
+          "scale": 9.151386007872264e-05
+        },
+        {
+          "translate": [
+            -0.13199307552713077,
+            0.11817190846417762,
+            -0.0965262710657716
+          ],
+          "scale": 9.423716970406441e-05
+        },
+        {
+          "translate": [
+            0.018155603239698875,
+            0.10899619237339346,
+            -0.1079307496854333
+          ],
+          "scale": 0.00010527536468888027
+        },
+        {
+          "translate": [
+            -0.11604195785127773,
+            0.0496287789522035,
+            -0.15254778777934133
+          ],
+          "scale": 5.9299994678998316e-05
+        },
+        {
+          "translate": [
+            -0.0048156892986905295,
+            0.034938028594036656,
+            -0.043423141306208474
+          ],
+          "scale": 9.917417446389218e-05
+        },
+        {
+          "translate": [
+            0.032886716478276005,
+            0.033830462877497317,
+            -0.058721458323453254
+          ],
+          "scale": 0.00012538278670436571
+        },
+        {
+          "translate": [
+            -0.08988517609779162,
+            0.027039832059311587,
+            -0.004415932037816566
+          ],
+          "scale": 3.9955200054603294e-05
+        },
+        {
+          "translate": [
+            0.1684496830939728,
+            0.050605110494273145,
+            -0.16513536230864306
+          ],
+          "scale": 4.0454845876841494e-05
+        },
+        {
+          "translate": [
+            0.07832904140697043,
+            0.1560135640887567,
+            -0.17798627289448882
+          ],
+          "scale": 5.6502807468648466e-05
+        },
+        {
+          "translate": [
+            0.12798587785985288,
+            0.07004116356033556,
+            -0.1455125400556244
+          ],
+          "scale": 8.937119053295825e-05
+        },
+        {
+          "translate": [
+            0.13965998115123898,
+            0.15454224464279748,
+            -0.005624495519735227
+          ],
+          "scale": 9.487138252825055e-05
+        },
+        {
+          "translate": [
+            -0.08447200046182303,
+            0.1354119516718021,
+            -0.04192811282170176
+          ],
+          "scale": 5.1196323496905454e-05
+        },
+        {
+          "translate": [
+            -0.05395835109091038,
+            0.042707158363764784,
+            -0.10330215598856238
+          ],
+          "scale": 8.136345660193242e-05
+        },
+        {
+          "translate": [
+            0.12840420356849647,
+            0.12331369226160377,
+            -0.023701711641386715
+          ],
+          "scale": 0.00010952432553740934
+        },
+        {
+          "translate": [
+            0.20007065782794659,
+            0.12523239379388287,
+            -0.1393839818881937
+          ],
+          "scale": 5.830440564424431e-05
+        },
+        {
+          "translate": [
+            -0.037159874375736715,
+            0.14811991293318658,
+            -0.1592460300397202
+          ],
+          "scale": 0.00012248744755978696
+        },
+        {
+          "translate": [
+            -0.11234747624316756,
+            0.1597519922146944,
+            -0.05918920328542287
+          ],
+          "scale": 9.995739677619802e-05
+        },
+        {
+          "translate": [
+            -0.07553145205082139,
+            0.08721719682240561,
+            -0.10825006725950512
+          ],
+          "scale": 0.00011560016843826909
+        },
+        {
+          "translate": [
+            -0.09630954009727413,
+            0.05654464268837907,
+            -0.01694283332362932
+          ],
+          "scale": 8.141036644044961e-05
+        },
+        {
+          "translate": [
+            0.08617877679978612,
+            0.14910369637927942,
+            -0.18708966433048801
+          ],
+          "scale": 3.1499315945986365e-05
+        },
+        {
+          "translate": [
+            0.010520168579178937,
+            0.03245130047629949,
+            -0.16893250188046025
+          ],
+          "scale": 0.00011632013319592296
+        },
+        {
+          "translate": [
+            -0.022565498775088698,
+            0.08419478351062747,
+            -0.18943298323911142
+          ],
+          "scale": 7.263182192722251e-05
+        },
+        {
+          "translate": [
+            -0.0076879447622169896,
+            0.037873627182383574,
+            -0.11110051310085628
+          ],
+          "scale": 3.902685292158527e-05
+        },
+        {
+          "translate": [
+            -0.08720445288666065,
+            0.07421305764738047,
+            -0.07264711867557094
+          ],
+          "scale": 5.7921864056238936e-05
+        },
+        {
+          "translate": [
+            -0.11792880858773103,
+            0.0889227202247724,
+            -0.15409933073708407
+          ],
+          "scale": 8.774792647745358e-05
+        },
+        {
+          "translate": [
+            0.12067432767774718,
+            0.1774248060100355,
+            -0.026994813704570582
+          ],
+          "scale": 0.00012053321758393209
+        },
+        {
+          "translate": [
+            0.09850577245844465,
+            0.1582967887119842,
+            -0.032006231697891324
+          ],
+          "scale": 7.331036647846447e-05
+        },
+        {
+          "translate": [
+            -0.11211518372009378,
+            0.15365915360910407,
+            -0.19867804855336582
+          ],
+          "scale": 8.374241045225684e-05
+        },
+        {
+          "translate": [
+            0.09088829555568585,
+            0.12401923398714271,
+            -0.08640354752824947
+          ],
+          "scale": 7.886561979885437e-05
+        },
+        {
+          "translate": [
+            0.0947675238151095,
+            0.057874012147064974,
+            -0.20163326116309718
+          ],
+          "scale": 0.0001214293864613063
+        },
+        {
+          "translate": [
+            0.018689643210562386,
+            0.030907067740768047,
+            -0.03546401960159132
+          ],
+          "scale": 7.043744409095286e-05
+        },
+        {
+          "translate": [
+            -0.14616668366353242,
+            0.07014011548348438,
+            -0.18978938417807195
+          ],
+          "scale": 6.125975806455212e-05
+        },
+        {
+          "translate": [
+            -0.11183354281338974,
+            0.0872894416550532,
+            -0.07658986541749373
+          ],
+          "scale": 0.00012300343857837932
+        },
+        {
+          "translate": [
+            0.19037863154782395,
+            0.036302292564524774,
+            -0.18536976778813166
+          ],
+          "scale": 9.48986533785678e-05
+        },
+        {
+          "translate": [
+            0.051975782722246636,
+            0.16304613627372852,
+            -0.08744948592994192
+          ],
+          "scale": 7.683879924528341e-05
+        },
+        {
+          "translate": [
+            -0.005835366956204224,
+            0.08713079458047025,
+            -0.09845034744537698
+          ],
+          "scale": 5.2575275705426165e-05
+        },
+        {
+          "translate": [
+            -0.09948212425527952,
+            0.12074343662580515,
+            -0.1276775752085766
+          ],
+          "scale": 6.701921336926571e-05
+        },
+        {
+          "translate": [
+            -0.0525278264265253,
+            0.11784408384432304,
+            0.011504311518040943
+          ],
+          "scale": 6.144860743717716e-05
+        },
+        {
+          "translate": [
+            0.02230289285477429,
+            0.13416833383305207,
+            -0.036240606088641304
+          ],
+          "scale": 0.0001227906949421026
+        },
+        {
+          "translate": [
+            0.16548613023769285,
+            0.07075533220271277,
+            -0.1675448795579428
+          ],
+          "scale": 0.00010764337162364474
+        },
+        {
+          "translate": [
+            -0.08166167010793488,
+            0.13006036335705232,
+            -0.1932296179267502
+          ],
+          "scale": 8.271141085812689e-05
+        },
+        {
+          "translate": [
+            -0.14472487182863858,
+            0.17062684744971454,
+            0.01130196399878618
+          ],
+          "scale": 6.911651174002352e-05
+        },
+        {
+          "translate": [
+            -0.13275551492269397,
+            0.16172054635904778,
+            -0.12091983260829126
+          ],
+          "scale": 8.042465753715512e-05
+        },
+        {
+          "translate": [
+            -0.09014567478156137,
+            0.13888068565790607,
+            -0.012936829711076276
+          ],
+          "scale": 9.538319533336849e-05
+        },
+        {
+          "translate": [
+            -0.06252575240584304,
+            0.14495596222340487,
+            -0.12550627789305382
+          ],
+          "scale": 3.9387988124986776e-05
+        },
+        {
+          "translate": [
+            0.04796620140733941,
+            0.07158834834032297,
+            0.018140017073366252
+          ],
+          "scale": 0.00011741711313389414
+        },
+        {
+          "translate": [
+            -0.021400870264934892,
+            0.07531668933431208,
+            -0.018651768841840357
+          ],
+          "scale": 4.7784056068800145e-05
+        },
+        {
+          "translate": [
+            -0.00523092747797517,
+            0.1623932478963375,
+            -0.09446075320998493
+          ],
+          "scale": 3.218583868277515e-05
+        },
+        {
+          "translate": [
+            -0.14302578236899727,
+            0.03858545787748568,
+            -0.1292371640751595
+          ],
+          "scale": 0.0001020335574249479
+        },
+        {
+          "translate": [
+            -0.015297855910642486,
+            0.15492817413580817,
+            -0.03767249286906133
+          ],
+          "scale": 9.96786278539848e-05
+        },
+        {
+          "translate": [
+            -0.1474892170184875,
+            0.14805718989308883,
+            -0.20066114766602622
+          ],
+          "scale": 7.017566855426601e-05
+        },
+        {
+          "translate": [
+            0.10215257866807073,
+            0.038103008710385015,
+            -0.01813029110130396
+          ],
+          "scale": 7.133822003494464e-05
+        },
+        {
+          "translate": [
+            0.11196251622437277,
+            0.07246171028071416,
+            -0.1040012609555097
+          ],
+          "scale": 6.705288400160389e-05
+        },
+        {
+          "translate": [
+            -0.02022272150546779,
+            0.09273786188957256,
+            -0.045704662804816665
+          ],
+          "scale": 8.32218074831553e-05
+        },
+        {
+          "translate": [
+            0.05009008671486958,
+            0.17617129684950683,
+            -0.07014711168455473
+          ],
+          "scale": 7.67080965187323e-05
+        },
+        {
+          "translate": [
+            0.025737831836108713,
+            0.04756535693796728,
+            -0.06286016358454809
+          ],
+          "scale": 4.130155228624979e-05
+        },
+        {
+          "translate": [
+            0.09618718370096076,
+            0.08191324209006369,
+            -0.14568150441155128
+          ],
+          "scale": 0.00012151660996189209
+        },
+        {
+          "translate": [
+            -0.002814926165199178,
+            0.12807194845997857,
+            -0.08037648964744042
+          ],
+          "scale": 2.2061800063550703e-05
+        },
+        {
+          "translate": [
+            0.12697749234146347,
+            0.04194613056693136,
+            -0.1888487968645118
+          ],
+          "scale": 0.00012238793376349532
+        },
+        {
+          "translate": [
+            -0.1201668107336074,
+            0.1452950571599989,
+            -0.13813179743796647
+          ],
+          "scale": 7.366885807341405e-05
+        },
+        {
+          "translate": [
+            -0.03415735406518455,
+            0.17455458223248774,
+            -0.14533671639235005
+          ],
+          "scale": 3.2333348881791455e-05
+        },
+        {
+          "translate": [
+            -0.05776111219981257,
+            0.052123575306777636,
+            0.01867055634229909
+          ],
+          "scale": 2.960947101725338e-05
+        },
+        {
+          "translate": [
+            -0.07125987099811826,
+            0.06040557146142508,
+            0.012232238856317008
+          ],
+          "scale": 0.00010867678575189351
+        },
+        {
+          "translate": [
+            0.045733165474792246,
+            0.12153799924907539,
+            -0.16376388191501995
+          ],
+          "scale": 0.00010487244873801889
+        },
+        {
+          "translate": [
+            -0.06781664986421763,
+            0.16063957460767067,
+            -0.006546140523226995
+          ],
+          "scale": 0.00011574197489393228
+        },
+        {
+          "translate": [
+            -0.09315742306739835,
+            0.0277577176253372,
+            -0.19090013417532745
+          ],
+          "scale": 8.568137487630993e-05
+        },
+        {
+          "translate": [
+            0.04598127171020312,
+            0.15469137921860807,
+            -0.15999651215802116
+          ],
+          "scale": 3.426980463191271e-05
+        },
+        {
+          "translate": [
+            -0.0010681948775774818,
+            0.11404829629480266,
+            -0.06964754139561305
+          ],
+          "scale": 0.00011703847883884183
+        },
+        {
+          "translate": [
+            -0.13108560783656278,
+            0.028279575686755612,
+            -0.14331488092745084
+          ],
+          "scale": 3.084295567236432e-05
+        },
+        {
+          "translate": [
+            0.04214362151017312,
+            0.11088702934471151,
+            -0.14594642889165318
+          ],
+          "scale": 4.0663066755629135e-05
+        },
+        {
+          "translate": [
+            0.007663903768031171,
+            0.06175097342168267,
+            0.011093852596786987
+          ],
+          "scale": 8.762268254436317e-05
+        },
+        {
+          "translate": [
+            -0.01733330794012881,
+            0.07185330794580963,
+            -0.08351627573137806
+          ],
+          "scale": 0.00012040802984413118
+        },
+        {
+          "translate": [
+            0.1432464242868231,
+            0.05181453461177735,
+            -0.151582890118569
+          ],
+          "scale": 7.046936101547372e-05
+        },
+        {
+          "translate": [
+            0.17669437706826693,
+            0.09312111569576345,
+            -0.08002085774896425
+          ],
+          "scale": 8.577135264536128e-05
+        },
+        {
+          "translate": [
+            0.1315614845688509,
+            0.10939341921596869,
+            -0.04006982007984121
+          ],
+          "scale": 4.612686626508958e-05
+        },
+        {
+          "translate": [
+            0.10386812256035281,
+            0.14730095182035322,
+            -0.14147071448577883
+          ],
+          "scale": 0.00011454310785184505
+        },
+        {
+          "translate": [
+            -0.030395071949732375,
+            0.17523192317963543,
+            -0.1980632463535443
+          ],
+          "scale": 0.00011656443486974476
+        },
+        {
+          "translate": [
+            -0.027060383690127875,
+            0.06755014927322532,
+            -0.12238569755099853
+          ],
+          "scale": 3.8644243876192595e-05
+        },
+        {
+          "translate": [
+            0.14571185005257875,
+            0.15317827587191687,
+            -0.007553837232182805
+          ],
+          "scale": 4.197245881684124e-05
+        },
+        {
+          "translate": [
+            -0.020894459066173245,
+            0.1527753193115549,
+            -0.13553447569121238
+          ],
+          "scale": 7.751402582134e-05
+        },
+        {
+          "translate": [
+            0.1092827385630504,
+            0.15691678472021076,
+            0.007526841126693749
+          ],
+          "scale": 5.6870188952706837e-05
+        },
+        {
+          "translate": [
+            -0.043633055065145386,
+            0.0883910814446883,
+            -0.09340951363738949
+          ],
+          "scale": 6.266072557925323e-05
+        },
+        {
+          "translate": [
+            0.17736263994257354,
+            0.029895076382829306,
+            -0.04612944677709984
+          ],
+          "scale": 9.880536322305301e-05
+        },
+        {
+          "translate": [
+            -0.08937173152309374,
+            0.15403559534526068,
+            -0.03572180429385134
+          ],
+          "scale": 8.325938734107833e-05
+        },
+        {
+          "translate": [
+            -0.03374437612279498,
+            0.13537385278977096,
+            -0.19287640910640555
+          ],
+          "scale": 0.00011141446561397628
+        },
+        {
+          "translate": [
+            -0.06990010157916522,
+            0.06841807501545406,
+            -0.1330948474774982
+          ],
+          "scale": 6.881141751964095e-05
+        },
+        {
+          "translate": [
+            -0.11543044813356489,
+            0.14690486446026466,
+            -0.153267798949461
+          ],
+          "scale": 6.347744776312808e-05
+        },
+        {
+          "translate": [
+            0.14715518931183133,
+            0.12148635560316583,
+            -0.03183078197759169
+          ],
+          "scale": 9.98522197596709e-05
+        },
+        {
+          "translate": [
+            0.02168735313735994,
+            0.15229911511876545,
+            -0.08486091876945777
+          ],
+          "scale": 5.7438837848430034e-05
+        },
+        {
+          "translate": [
+            -0.12443427856661733,
+            0.12610404022684807,
+            -0.07371888055680316
+          ],
+          "scale": 0.00011587580849754213
+        },
+        {
+          "translate": [
+            0.11506722514322976,
+            0.06839412345550488,
+            -0.18148282624636505
+          ],
+          "scale": 6.807087991225935e-05
+        },
+        {
+          "translate": [
+            0.06608168686429153,
+            0.1357649164835372,
+            -0.10384244414324224
+          ],
+          "scale": 6.0230649072191805e-05
+        },
+        {
+          "translate": [
+            -0.10794960020383716,
+            0.06642913378567095,
+            -0.17733337183181075
+          ],
+          "scale": 8.109993260691848e-05
+        },
+        {
+          "translate": [
+            0.13901491970132956,
+            0.11713720680701424,
+            -0.19570177376943484
+          ],
+          "scale": 5.6899950700752686e-05
+        },
+        {
+          "translate": [
+            0.15369856332455495,
+            0.1206666003041873,
+            -0.10727383706035913
+          ],
+          "scale": 2.522014695151299e-05
+        }
+      ]
+    },
+    {
+      "type": "mesh",
+      "material": "walnut_lip",
+      "transform": {
+        "translate": [
+          0.034,
+          0.0,
+          0.024
+        ],
+        "scale": 0.001,
+        "rotate_deg": [
+          0,
+          -10,
+          0
+        ]
+      },
+      "file": "../assets/scene_gemologist/tray.ply",
+      "normal_map": "lip_nor"
+    },
+    {
+      "type": "mesh",
+      "material": "brass",
+      "transform": {
+        "translate": [
+          0.034,
+          0.0,
+          0.024
+        ],
+        "scale": 0.001,
+        "rotate_deg": [
+          0,
+          -10,
+          0
+        ]
+      },
+      "file": "../assets/scene_gemologist/trim.ply"
+    },
+    {
+      "type": "mesh",
+      "material": "brass",
+      "transform": {
+        "translate": [
+          0.034,
+          0.0,
+          0.024
+        ],
+        "scale": 0.001,
+        "rotate_deg": [
+          0,
+          -10,
+          0
+        ]
+      },
+      "file": "../assets/scene_gemologist/rim.ply"
+    },
+    {
+      "type": "mesh",
+      "material": "charcoal",
+      "transform": {
+        "translate": [
+          0.034,
+          0.0,
+          0.024
+        ],
+        "scale": 0.001,
+        "rotate_deg": [
+          0,
+          -10,
+          0
+        ]
+      },
+      "file": "../assets/scene_gemologist/liner.ply",
+      "normal_map": "pile",
+      "normal_strength": 0.85
+    },
+    {
+      "type": "mesh",
+      "material": "charcoal",
+      "transform": {
+        "translate": [
+          0.034,
+          0.0,
+          0.024
+        ],
+        "scale": 0.001,
+        "rotate_deg": [
+          0,
+          -10,
+          0
+        ]
+      },
+      "file": "../assets/scene_gemologist/piping.ply"
+    },
+    {
+      "type": "mesh",
+      "material": "brass",
+      "transform": {
+        "translate": [
+          0.05630328196394693,
+          0.009,
+          0.029963523592363813
+        ],
+        "scale": 0.000625,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "file": "../assets/scene_gemologist/knurl.ply",
+      "normal_map": "brass_nor"
+    },
+    {
+      "type": "mesh",
+      "material": "gold",
+      "transform": {
+        "translate": [
+          0.05630328196394693,
+          0.009,
+          0.029963523592363813
+        ],
+        "scale": 0.000625,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "file": "../assets/scene_gemologist/lip.ply"
+    },
+    {
+      "type": "mesh",
+      "material": "gold",
+      "transform": {
+        "translate": [
+          0.05630328196394693,
+          0.009,
+          0.029963523592363813
+        ],
+        "scale": 0.000625,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "file": "../assets/scene_gemologist/heel.ply"
+    },
+    {
+      "type": "mesh",
+      "material": "ebony",
+      "transform": {
+        "translate": [
+          0.05630328196394693,
+          0.009,
+          0.029963523592363813
+        ],
+        "scale": 0.000625,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "file": "../assets/scene_gemologist/retainer.ply"
+    },
+    {
+      "type": "mesh",
+      "material": "signed",
+      "transform": {
+        "translate": [
+          0.05630328196394693,
+          0.009,
+          0.029963523592363813
+        ],
+        "scale": 0.000625,
+        "rotate_deg": [
+          0,
+          -10,
+          0
+        ]
+      },
+      "file": "../assets/scene_gemologist/tang.ply",
+      "normal_map": "brass_nor"
+    },
+    {
+      "type": "mesh",
+      "material": "gold",
+      "transform": {
+        "translate": [
+          0.05630328196394693,
+          0.009,
+          0.029963523592363813
+        ],
+        "scale": 0.000625,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "file": "../assets/scene_gemologist/bead.ply"
+    },
+    {
+      "type": "mesh",
+      "material": "gold",
+      "transform": {
+        "translate": [
+          0.05988477562832737,
+          0.009,
+          0.00965186368648702
+        ],
+        "scale": 0.000625,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "file": "../assets/scene_gemologist/stud.ply"
+    },
+    {
+      "type": "cube",
+      "material": "ebony",
+      "transform": {
+        "translate": [
+          0.05988477562832737,
+          0.020824999999999996,
+          0.00965186368648702
+        ],
+        "scale": [
+          0.0028125,
+          2.5e-05,
+          0.00035625
+        ],
+        "rotate_deg": [
+          0,
+          18,
+          0
+        ]
+      }
+    },
+    {
+      "type": "mesh",
+      "material": "loupe",
+      "transform": {
+        "translate": [
+          0.05630328196394693,
+          0.009,
+          0.029963523592363813
+        ],
+        "scale": 0.000625,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "file": "../assets/scene_gemologist/triplet.ply"
+    },
+    {
+      "type": "mesh",
+      "material": "diamond",
+      "transform": {
+        "translate": [
+          0.02200865878618657,
+          0.014025374772965844,
+          0.022901029621009046
+        ],
+        "scale": 0.001,
+        "rotate_deg": [
+          43,
+          4,
+          0
+        ]
+      },
+      "file": "../assets/scene_gemologist/brilliant.ply"
+    },
+    {
+      "type": "mesh",
+      "material": "emerald",
+      "transform": {
+        "translate": [
+          0.03238531237156743,
+          0.008945,
+          0.03488497973643437
+        ],
+        "scale": 0.001,
+        "rotate_deg": [
+          0,
+          -27,
+          0
+        ]
+      },
+      "file": "../assets/scene_gemologist/emerald.ply",
+      "interior_medium": "emerald",
+      "exterior_medium": "airlight"
+    },
+    {
+      "type": "mesh",
+      "material": "garnet",
+      "transform": {
+        "translate": [
+          0.01859277654583734,
+          0.008945,
+          0.03651468998551303
+        ],
+        "scale": 0.001,
+        "rotate_deg": [
+          0,
+          18,
+          0
+        ]
+      },
+      "file": "../assets/scene_gemologist/garnet.ply",
+      "interior_medium": "garnet",
+      "exterior_medium": "airlight"
+    },
+    {
+      "type": "mesh",
+      "material": "paper",
+      "transform": {
+        "translate": [
+          -0.093,
+          0.0,
+          0.075
+        ],
+        "scale": 0.001,
+        "rotate_deg": [
+          0,
+          12,
+          0
+        ]
+      },
+      "file": "../assets/scene_gemologist/certificate.ply",
+      "normal_map": "paper_nor"
+    },
+    {
+      "type": "mesh",
+      "material": "brass",
+      "transform": {
+        "translate": [
+          0.009,
+          0.022019758771929823,
+          0.026
+        ],
+        "scale": 0.001,
+        "rotate_deg": [
+          0,
+          17,
+          0
+        ]
+      },
+      "file": "../assets/scene_gemologist/forceps_outer.ply",
+      "normal_map": "brass_nor"
+    },
+    {
+      "type": "mesh",
+      "material": "brass",
+      "transform": {
+        "translate": [
+          0.009,
+          0.022019758771929823,
+          0.026
+        ],
+        "scale": 0.001,
+        "rotate_deg": [
+          0,
+          17,
+          0
+        ]
+      },
+      "file": "../assets/scene_gemologist/forceps_inner.ply",
+      "normal_map": "brass_nor"
+    },
+    {
+      "type": "sphere",
+      "material": "gold",
+      "transform": {
+        "translate": [
+          -0.10267342298364622,
+          0.004804329610376438,
+          0.06014199170961139
+        ],
+        "scale": [
+          0.0017,
+          0.0017,
+          0.0020499999999999997
+        ],
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "sphere",
+      "material": "gold",
+      "transform": {
+        "translate": [
+          -0.10738456714560733,
+          0.003949614698095736,
+          0.06158233302469775
+        ],
+        "scale": [
+          0.0017,
+          0.0017,
+          0.0020499999999999997
+        ],
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "mesh",
+      "material": "seal",
+      "transform": {
+        "translate": [
+          0.061,
+          0.0,
+          -0.048
+        ],
+        "scale": 0.001,
+        "rotate_deg": [
+          0,
+          17,
+          0
+        ]
+      },
+      "file": "../assets/scene_gemologist/case.ply",
+      "normal_map": "pile"
+    },
+    {
+      "type": "mesh",
+      "material": "brass",
+      "transform": {
+        "translate": [
+          0.061,
+          0.0,
+          -0.048
+        ],
+        "scale": 0.001,
+        "rotate_deg": [
+          0,
+          17,
+          0
+        ]
+      },
+      "file": "../assets/scene_gemologist/case_trim.ply"
+    },
+    {
+      "type": "mesh",
+      "material": "silk",
+      "transform": {
+        "translate": [
+          0.061,
+          0.0,
+          -0.048
+        ],
+        "scale": 0.001,
+        "rotate_deg": [
+          0,
+          17,
+          0
+        ]
+      },
+      "file": "../assets/scene_gemologist/cushion.ply"
+    },
+    {
+      "type": "mesh",
+      "material": "seal",
+      "transform": {
+        "translate": [
+          0.05590966405772266,
+          0.05136261543527418,
+          -0.0646497386457618
+        ],
+        "scale": 0.001,
+        "rotate_deg": [
+          -64,
+          17,
+          0
+        ]
+      },
+      "file": "../assets/scene_gemologist/lid.ply",
+      "normal_map": "pile"
+    },
+    {
+      "type": "mesh",
+      "material": "silk",
+      "transform": {
+        "translate": [
+          0.05590966405772266,
+          0.05136261543527418,
+          -0.0646497386457618
+        ],
+        "scale": 0.001,
+        "rotate_deg": [
+          -64,
+          17,
+          0
+        ]
+      },
+      "file": "../assets/scene_gemologist/silk.ply"
+    },
+    {
+      "type": "mesh",
+      "material": "gold",
+      "transform": {
+        "translate": [
+          0.05590966405772266,
+          0.05136261543527418,
+          -0.0646497386457618
+        ],
+        "scale": 0.001,
+        "rotate_deg": [
+          -64,
+          17,
+          0
+        ]
+      },
+      "file": "../assets/scene_gemologist/lid_trim.ply"
+    },
+    {
+      "type": "sphere",
+      "material": "brass",
+      "transform": {
+        "translate": [
+          0.07029742021018304,
+          0.016,
+          -0.017589508760375475
+        ],
+        "scale": [
+          0.0043,
+          0.003,
+          0.0013
+        ],
+        "rotate_deg": [
+          0,
+          17,
+          0
+        ]
+      }
+    },
+    {
+      "type": "mesh",
+      "material": "gold",
+      "transform": {
+        "translate": [
+          0.062169486818890944,
+          0.0358,
+          -0.04417478097614786
+        ],
+        "scale": 0.001,
+        "rotate_deg": [
+          90,
+          17,
+          0
+        ]
+      },
+      "file": "../assets/scene_gemologist/wedding_band.ply"
+    },
+    {
+      "type": "mesh",
+      "material": "diamond",
+      "transform": {
+        "translate": [
+          0.062169486818890944,
+          0.04656999999999999,
+          -0.04417478097614786
+        ],
+        "scale": 0.0063,
+        "rotate_deg": [
+          0,
+          17,
+          0
+        ]
+      },
+      "file": "../assets/hero_caustics/brilliant.ply"
+    },
+    {
+      "type": "sphere",
+      "material": "gold",
+      "transform": {
+        "translate": [
+          0.0647546799521105,
+          0.047799999999999995,
+          -0.046732372902932605
+        ],
+        "scale": [
+          0.00062,
+          0.00264,
+          0.00062
+        ],
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "sphere",
+      "material": "gold",
+      "transform": {
+        "translate": [
+          0.06574289631407335,
+          0.047799999999999995,
+          -0.04350006282777754
+        ],
+        "scale": [
+          0.00062,
+          0.00264,
+          0.00062
+        ],
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "sphere",
+      "material": "gold",
+      "transform": {
+        "translate": [
+          0.05859607732370855,
+          0.047799999999999995,
+          -0.044849499124518175
+        ],
+        "scale": [
+          0.00062,
+          0.00264,
+          0.00062
+        ],
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "sphere",
+      "material": "gold",
+      "transform": {
+        "translate": [
+          0.0595842936856714,
+          0.047799999999999995,
+          -0.04161718904936311
+        ],
+        "scale": [
+          0.00062,
+          0.00264,
+          0.00062
+        ],
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "mesh",
+      "material": "hide",
+      "transform": {
+        "translate": [
+          -0.055,
+          0.0,
+          -0.068
+        ],
+        "scale": 0.001,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "file": "../assets/scene_gemologist/coaster.ply",
+      "normal_map": "pile",
+      "normal_strength": 0.55
+    },
+    {
+      "type": "mesh",
+      "material": "aged",
+      "transform": {
+        "translate": [
+          -0.055,
+          0.0,
+          -0.068
+        ],
+        "scale": 0.001,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "file": "../assets/scene_gemologist/welt43.ply"
+    },
+    {
+      "type": "mesh",
+      "material": "aged",
+      "transform": {
+        "translate": [
+          -0.055,
+          0.0,
+          -0.068
+        ],
+        "scale": 0.001,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "file": "../assets/scene_gemologist/welt45.ply"
+    },
+    {
+      "type": "mesh",
+      "material": "glass",
+      "transform": {
+        "translate": [
+          -0.055,
+          0.004,
+          -0.068
+        ],
+        "scale": 0.001,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "file": "../assets/scene_gemologist/fluted_crystal.ply"
+    },
+    {
+      "type": "mesh",
+      "material": "wet",
+      "transform": {
+        "translate": [
+          -0.055,
+          0.004,
+          -0.068
+        ],
+        "scale": 0.001,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "file": "../assets/scene_gemologist/wetted.ply",
+      "interior_medium": "malt"
+    },
+    {
+      "type": "mesh",
+      "material": "whisky",
+      "transform": {
+        "translate": [
+          -0.055,
+          0.004,
+          -0.068
+        ],
+        "scale": 0.001,
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "file": "../assets/scene_gemologist/meniscus.ply",
+      "interior_medium": "malt"
+    },
+    {
+      "type": "sphere",
+      "material": "water",
+      "instances": [
+        {
+          "translate": [
+            -0.028071432444862342,
+            0.04356420915764351,
+            -0.04188072034764518
+          ],
+          "scale": [
+            0.00014521634465621084,
+            0.00018297259426682566,
+            0.00014521634465621084
+          ]
+        },
+        {
+          "translate": [
+            -0.07359863117589688,
+            0.021805336020770772,
+            -0.09937908961994985
+          ],
+          "scale": [
+            0.00027416845877473395,
+            0.00034545225805616476,
+            0.00027416845877473395
+          ]
+        },
+        {
+          "translate": [
+            -0.018382408583201396,
+            0.011273706133282501,
+            -0.06179677363766533
+          ],
+          "scale": [
+            0.0003043638438245155,
+            0.0003834984432188896,
+            0.0003043638438245155
+          ]
+        },
+        {
+          "translate": [
+            -0.022881163348626422,
+            0.05067355865558852,
+            -0.04907409278677417
+          ],
+          "scale": [
+            0.00011246184135240823,
+            0.00014170192010403435,
+            0.00011246184135240823
+          ]
+        },
+        {
+          "translate": [
+            -0.08530775775356039,
+            0.048824116273272884,
+            -0.0887420670874386
+          ],
+          "scale": [
+            0.00018831740947999656,
+            0.00023727993594479567,
+            0.00018831740947999656
+          ]
+        },
+        {
+          "translate": [
+            -0.06189877869913121,
+            0.03776130605411713,
+            -0.03143143642225731
+          ],
+          "scale": [
+            0.00015966473556717497,
+            0.00020117756681464047,
+            0.00015966473556717497
+          ]
+        },
+        {
+          "translate": [
+            -0.08137967930743684,
+            0.02804638730690851,
+            -0.09451513280808296
+          ],
+          "scale": [
+            0.0001366974707501162,
+            0.00017223881314514642,
+            0.0001366974707501162
+          ]
+        },
+        {
+          "translate": [
+            -0.054880110646940906,
+            0.008502791063507913,
+            -0.030872651703210914
+          ],
+          "scale": [
+            0.00011065873176446692,
+            0.0001394300020232283,
+            0.00011065873176446692
+          ]
+        },
+        {
+          "translate": [
+            -0.07156282113523349,
+            0.008825860075988064,
+            -0.034766174049878376
+          ],
+          "scale": [
+            0.0001229826518164359,
+            0.0001549581412887092,
+            0.0001229826518164359
+          ]
+        },
+        {
+          "translate": [
+            -0.03136684978969816,
+            0.020509635315070617,
+            -0.09553936246628306
+          ],
+          "scale": [
+            0.0002868630114279407,
+            0.0003614473943992053,
+            0.0002868630114279407
+          ]
+        },
+        {
+          "translate": [
+            -0.019897583094208544,
+            0.009445140553380742,
+            -0.056135136934143966
+          ],
+          "scale": [
+            0.00015552080257986588,
+            0.00019595621125063098,
+            0.00015552080257986588
+          ]
+        },
+        {
+          "translate": [
+            -0.06332632706553631,
+            0.04153455871279784,
+            -0.10376515724708531
+          ],
+          "scale": [
+            9.402026322037782e-05,
+            0.00011846553165767605,
+            9.402026322037782e-05
+          ]
+        },
+        {
+          "translate": [
+            -0.09170050890736309,
+            0.014981558094094991,
+            -0.06301247293184865
+          ],
+          "scale": [
+            0.00022571580283545445,
+            0.0002844019115726726,
+            0.00022571580283545445
+          ]
+        },
+        {
+          "translate": [
+            -0.08201165615542044,
+            0.03463625784886485,
+            -0.042430384604213014
+          ],
+          "scale": [
+            0.0001763878874549386,
+            0.00022224873819322264,
+            0.0001763878874549386
+          ]
+        },
+        {
+          "translate": [
+            -0.018152861644655863,
+            0.04985404941798788,
+            -0.06977188149313213
+          ],
+          "scale": [
+            0.0001223628910296284,
+            0.0001541772426973318,
+            0.0001223628910296284
+          ]
+        },
+        {
+          "translate": [
+            -0.03193282296710812,
+            0.05153207898691418,
+            -0.03908382738609459
+          ],
+          "scale": [
+            0.00011810132259225178,
+            0.00014880766646623725,
+            0.00011810132259225178
+          ]
+        },
+        {
+          "translate": [
+            -0.0358921833263646,
+            0.01780727615286152,
+            -0.03734205420130043
+          ],
+          "scale": [
+            0.0002113248008560597,
+            0.00026626924907863523,
+            0.0002113248008560597
+          ]
+        },
+        {
+          "translate": [
+            -0.028667789078363624,
+            0.010932492765468286,
+            -0.04177949364390659
+          ],
+          "scale": [
+            0.00011917687087169323,
+            0.00015016285729833344,
+            0.00011917687087169323
+          ]
+        },
+        {
+          "translate": [
+            -0.04992384481049936,
+            0.04773282868061159,
+            -0.10520087216040723
+          ],
+          "scale": [
+            0.0003021611686989699,
+            0.0003807230725607021,
+            0.0003021611686989699
+          ]
+        },
+        {
+          "translate": [
+            -0.07650238251516879,
+            0.023335963644900638,
+            -0.03940634303384965
+          ],
+          "scale": [
+            0.0002855520637963243,
+            0.0003597956003833686,
+            0.0002855520637963243
+          ]
+        },
+        {
+          "translate": [
+            -0.019960979921179303,
+            0.018216408439076175,
+            -0.05925363569299172
+          ],
+          "scale": [
+            0.00031975328915210204,
+            0.0004028891443316486,
+            0.00031975328915210204
+          ]
+        },
+        {
+          "translate": [
+            -0.06485360697156294,
+            0.0036771658254874185,
+            -0.032278982012480785
+          ],
+          "scale": [
+            0.00012175731585991845,
+            0.00015341421798349727,
+            0.00012175731585991845
+          ]
+        },
+        {
+          "translate": [
+            -0.0609186026783355,
+            0.03359168147751852,
+            -0.030975221176299684
+          ],
+          "scale": [
+            0.00023419814030224852,
+            0.0002950896567808332,
+            0.00023419814030224852
+          ]
+        },
+        {
+          "translate": [
+            -0.038534649883865624,
+            0.04041568449541999,
+            -0.10162530020275068
+          ],
+          "scale": [
+            0.00019030636066653207,
+            0.00023978601443983038,
+            0.00019030636066653207
+          ]
+        },
+        {
+          "translate": [
+            -0.07222210632837045,
+            0.008185505204180009,
+            -0.0351138320877543
+          ],
+          "scale": [
+            0.00020723142895586892,
+            0.00026111160048439486,
+            0.00020723142895586892
+          ]
+        },
+        {
+          "translate": [
+            -0.052014414654383986,
+            0.014182268381592592,
+            -0.10443848567749334
+          ],
+          "scale": [
+            0.00022203806926042571,
+            0.0002797679672681364,
+            0.00022203806926042571
+          ]
+        },
+        {
+          "translate": [
+            -0.021510123593254726,
+            0.02119995166581924,
+            -0.08227425966783619
+          ],
+          "scale": [
+            0.00031401889315474754,
+            0.00039566380537498186,
+            0.00031401889315474754
+          ]
+        },
+        {
+          "translate": [
+            -0.054709351860936416,
+            0.029065772448132736,
+            -0.0321587797023894
+          ],
+          "scale": [
+            0.0002888105031567191,
+            0.0003639012339774661,
+            0.0002888105031567191
+          ]
+        },
+        {
+          "translate": [
+            -0.021053996196214734,
+            0.01736111416533672,
+            -0.078926434133994
+          ],
+          "scale": [
+            0.00011011240250809125,
+            0.00013874162716019498,
+            0.00011011240250809125
+          ]
+        },
+        {
+          "translate": [
+            -0.07941573184035493,
+            0.02636216044983569,
+            -0.04066554419086495
+          ],
+          "scale": [
+            0.0002687833335488341,
+            0.00033866700027153097,
+            0.0002687833335488341
+          ]
+        },
+        {
+          "translate": [
+            -0.026541662913122707,
+            0.007781260130587126,
+            -0.044171993950464714
+          ],
+          "scale": [
+            0.00010308855459130962,
+            0.0001298915787850501,
+            0.00010308855459130962
+          ]
+        },
+        {
+          "translate": [
+            -0.06448167552592898,
+            0.049362542050843165,
+            -0.1036536783187644
+          ],
+          "scale": [
+            0.00019358543134788823,
+            0.00024391764349833916,
+            0.00019358543134788823
+          ]
+        },
+        {
+          "translate": [
+            -0.03618229194226659,
+            0.003721526488183638,
+            -0.09992221599531688
+          ],
+          "scale": [
+            0.00018544081627009583,
+            0.00023365542850032071,
+            0.00018544081627009583
+          ]
+        },
+        {
+          "translate": [
+            -0.03599818761055819,
+            0.03486831878081638,
+            -0.0991689384726879
+          ],
+          "scale": [
+            0.00012074175675569092,
+            0.00015213461351217057,
+            0.00012074175675569092
+          ]
+        },
+        {
+          "translate": [
+            -0.0704474795476459,
+            0.022948611025558185,
+            -0.03453735401234126
+          ],
+          "scale": [
+            0.00015137463407120818,
+            0.0001907320389297223,
+            0.00015137463407120818
+          ]
+        },
+        {
+          "translate": [
+            -0.020363245520185563,
+            0.03812460785830434,
+            -0.05794173239965736
+          ],
+          "scale": [
+            0.00012766595433084303,
+            0.00016085910245686223,
+            0.00012766595433084303
+          ]
+        },
+        {
+          "translate": [
+            -0.08856210212516462,
+            0.028097427324169293,
+            -0.053138454208405496
+          ],
+          "scale": [
+            0.00014556119717730402,
+            0.0001834071084434031,
+            0.00014556119717730402
+          ]
+        },
+        {
+          "translate": [
+            -0.020943366892610876,
+            0.04707626463786763,
+            -0.05334198091810576
+          ],
+          "scale": [
+            0.0001794234579453433,
+            0.0002260735570111326,
+            0.0001794234579453433
+          ]
+        },
+        {
+          "translate": [
+            -0.06400590610978399,
+            0.0040563011968698616,
+            -0.03205003683554536
+          ],
+          "scale": [
+            0.00014019409408234218,
+            0.00017664455854375112,
+            0.00014019409408234218
+          ]
+        },
+        {
+          "translate": [
+            -0.026676473328733255,
+            0.035154958479160586,
+            -0.0903465123626818
+          ],
+          "scale": [
+            0.00024119924116947734,
+            0.00030391104387354144,
+            0.00024119924116947734
+          ]
+        },
+        {
+          "translate": [
+            -0.08653283534442373,
+            0.05014415446765102,
+            -0.08750930003341882
+          ],
+          "scale": [
+            0.00027304810495735565,
+            0.00034404061224626816,
+            0.00027304810495735565
+          ]
+        },
+        {
+          "translate": [
+            -0.018651237870835786,
+            0.007082479014654451,
+            -0.07545924458127144
+          ],
+          "scale": [
+            0.0001557015289652277,
+            0.00019618392649618687,
+            0.0001557015289652277
+          ]
+        },
+        {
+          "translate": [
+            -0.08044026024129125,
+            0.006787970060048804,
+            -0.09500626173395674
+          ],
+          "scale": [
+            0.00016566372294897746,
+            0.0002087362909157116,
+            0.00016566372294897746
+          ]
+        },
+        {
+          "translate": [
+            -0.09208295129169922,
+            0.05186787573813565,
+            -0.07081970020470632
+          ],
+          "scale": [
+            0.0002541958339451378,
+            0.0003202867507708736,
+            0.0002541958339451378
+          ]
+        },
+        {
+          "translate": [
+            -0.031680107754933684,
+            0.044766285676138474,
+            -0.039726852833412284
+          ],
+          "scale": [
+            0.00019626374513690562,
+            0.0002472923188725011,
+            0.00019626374513690562
+          ]
+        },
+        {
+          "translate": [
+            -0.060221696281905324,
+            0.05150967600874176,
+            -0.10529964472232729
+          ],
+          "scale": [
+            0.00010554484988436796,
+            0.00013298651085430363,
+            0.00010554484988436796
+          ]
+        },
+        {
+          "translate": [
+            -0.041814548828309046,
+            0.02257032939057297,
+            -0.034423163218184845
+          ],
+          "scale": [
+            0.00018590343684878768,
+            0.00023423833042947247,
+            0.00018590343684878768
+          ]
+        },
+        {
+          "translate": [
+            -0.08837474449890066,
+            0.020949205084214034,
+            -0.08421378816096471
+          ],
+          "scale": [
+            0.0001701856604753886,
+            0.00021443393219898964,
+            0.0001701856604753886
+          ]
+        },
+        {
+          "translate": [
+            -0.030167656996783317,
+            0.006624011825914701,
+            -0.04043703088304506
+          ],
+          "scale": [
+            0.00026874340597513345,
+            0.0003386166915286682,
+            0.00026874340597513345
+          ]
+        },
+        {
+          "translate": [
+            -0.05313036312022968,
+            0.02923555589469712,
+            -0.10404257410961
+          ],
+          "scale": [
+            0.00012949353075154013,
+            0.00016316184874694056,
+            0.00012949353075154013
+          ]
+        },
+        {
+          "translate": [
+            -0.0918475915094356,
+            0.033502839257487906,
+            -0.06326756258195672
+          ],
+          "scale": [
+            0.00022037866840783927,
+            0.00027767712219387746,
+            0.00022037866840783927
+          ]
+        },
+        {
+          "translate": [
+            -0.021444641221536442,
+            0.025587097192850006,
+            -0.05380960378060559
+          ],
+          "scale": [
+            0.00010839220663613935,
+            0.00013657418036153559,
+            0.00010839220663613935
+          ]
+        },
+        {
+          "translate": [
+            -0.05794865727293803,
+            0.018889645828390974,
+            -0.03184826225562133
+          ],
+          "scale": [
+            0.00012071267910266145,
+            0.00015209797566935343,
+            0.00012071267910266145
+          ]
+        },
+        {
+          "translate": [
+            -0.04080437333496352,
+            0.04764220186614021,
+            -0.03384716021222338
+          ],
+          "scale": [
+            0.00016831352971052882,
+            0.00021207504743526632,
+            0.00016831352971052882
+          ]
+        },
+        {
+          "translate": [
+            -0.02722943869555508,
+            0.0519434547202812,
+            -0.09308033988429483
+          ],
+          "scale": [
+            0.00023329560905513628,
+            0.00029395246740947174,
+            0.00023329560905513628
+          ]
+        },
+        {
+          "translate": [
+            -0.061821304872741005,
+            0.04158929676027418,
+            -0.03130022865249013
+          ],
+          "scale": [
+            0.00010464348748424626,
+            0.00013185079423015027,
+            0.00010464348748424626
+          ]
+        },
+        {
+          "translate": [
+            -0.021665948388046672,
+            0.024745680710473155,
+            -0.08483387576581299
+          ],
+          "scale": [
+            0.00028974667462814324,
+            0.00036508081003146047,
+            0.00028974667462814324
+          ]
+        },
+        {
+          "translate": [
+            -0.01868909671780699,
+            0.03447834089601865,
+            -0.06077862089754376
+          ],
+          "scale": [
+            0.00018213355390215864,
+            0.00022948827791671988,
+            0.00018213355390215864
+          ]
+        },
+        {
+          "translate": [
+            -0.06623334311074797,
+            0.025482483264780188,
+            -0.03402403932067697
+          ],
+          "scale": [
+            0.00018491976444879547,
+            0.00023299890320548227,
+            0.00018491976444879547
+          ]
+        },
+        {
+          "translate": [
+            -0.07427720974544356,
+            0.04820491852907188,
+            -0.09961029092694963
+          ],
+          "scale": [
+            0.0003170539727728951,
+            0.0003994880056938478,
+            0.0003170539727728951
+          ]
+        },
+        {
+          "translate": [
+            -0.08995605758189049,
+            0.016555736299373562,
+            -0.07695924150413237
+          ],
+          "scale": [
+            0.0001453878351827075,
+            0.00018318867233021145,
+            0.0001453878351827075
+          ]
+        },
+        {
+          "translate": [
+            -0.08245372678001567,
+            0.04675141583533053,
+            -0.04273417939152656
+          ],
+          "scale": [
+            0.00017636673233472662,
+            0.00022222208274175553,
+            0.00017636673233472662
+          ]
+        },
+        {
+          "translate": [
+            -0.08520447774875844,
+            0.04484012824389002,
+            -0.08842089022776106
+          ],
+          "scale": [
+            9.960596297871607e-05,
+            0.00012550351335318224,
+            9.960596297871607e-05
+          ]
+        },
+        {
+          "translate": [
+            -0.06657910789132977,
+            0.041236453905677005,
+            -0.03379828382294351
+          ],
+          "scale": [
+            0.00023631030035891224,
+            0.0002977509784522294,
+            0.00023631030035891224
+          ]
+        },
+        {
+          "translate": [
+            -0.06877585259960624,
+            0.012600253418875855,
+            -0.034010897254025715
+          ],
+          "scale": [
+            0.00026857363680660965,
+            0.0003384027823763282,
+            0.00026857363680660965
+          ]
+        },
+        {
+          "translate": [
+            -0.07877199638703648,
+            0.04756071427971571,
+            -0.09623287039016766
+          ],
+          "scale": [
+            0.0002944647126623978,
+            0.00037102553795462126,
+            0.0002944647126623978
+          ]
+        },
+        {
+          "translate": [
+            -0.020231160507315542,
+            0.012249953373303162,
+            -0.07921853076948612
+          ],
+          "scale": [
+            0.00020449251852133093,
+            0.000257660573336877,
+            0.00020449251852133093
+          ]
+        },
+        {
+          "translate": [
+            -0.08309669584528472,
+            0.03501907005311965,
+            -0.09082084529379324
+          ],
+          "scale": [
+            9.445161336223067e-05,
+            0.00011900903283641063,
+            9.445161336223067e-05
+          ]
+        },
+        {
+          "translate": [
+            -0.07397964155046081,
+            0.00653892067110962,
+            -0.09987539849154439
+          ],
+          "scale": [
+            0.00010172968469453248,
+            0.0001281794027151109,
+            0.00010172968469453248
+          ]
+        },
+        {
+          "translate": [
+            -0.02111401481144612,
+            0.04719092593197224,
+            -0.052162294761156046
+          ],
+          "scale": [
+            0.00014127035503369494,
+            0.00017800064734245564,
+            0.00014127035503369494
+          ]
+        },
+        {
+          "translate": [
+            -0.019233884822968526,
+            0.005520931561403723,
+            -0.05820611939368919
+          ],
+          "scale": [
+            0.00018368719225052686,
+            0.00023144586223566385,
+            0.00018368719225052686
+          ]
+        },
+        {
+          "translate": [
+            -0.032307990330308185,
+            0.05183802566462475,
+            -0.09717651707051779
+          ],
+          "scale": [
+            0.00024113834599405663,
+            0.0003038343159525114,
+            0.00024113834599405663
+          ]
+        },
+        {
+          "translate": [
+            -0.01875423162106222,
+            0.04004490419877653,
+            -0.07546595756909892
+          ],
+          "scale": [
+            0.00022738662832482952,
+            0.0002865071516892852,
+            0.00022738662832482952
+          ]
+        },
+        {
+          "translate": [
+            -0.025419006797612387,
+            0.004597674783192475,
+            -0.04566005782555247
+          ],
+          "scale": [
+            0.00017209811358365185,
+            0.00021684362311540133,
+            0.00017209811358365185
+          ]
+        },
+        {
+          "translate": [
+            -0.08567645133363076,
+            0.010151226935915305,
+            -0.0474181658803414
+          ],
+          "scale": [
+            0.0002360456293254768,
+            0.0002974174929501008,
+            0.0002360456293254768
+          ]
+        },
+        {
+          "translate": [
+            -0.024567316510708658,
+            0.0035418606978387473,
+            -0.04686268551612847
+          ],
+          "scale": [
+            0.00020130034640008455,
+            0.0002536384364641065,
+            0.00020130034640008455
+          ]
+        },
+        {
+          "translate": [
+            -0.0452424640830817,
+            0.04359979980720389,
+            -0.10309574367761276
+          ],
+          "scale": [
+            0.00014137199656354897,
+            0.00017812871567007168,
+            0.00014137199656354897
+          ]
+        },
+        {
+          "translate": [
+            -0.09189417313118943,
+            0.024269595128002627,
+            -0.07367498490538829
+          ],
+          "scale": [
+            0.0002785787583413143,
+            0.000351009235510056,
+            0.0002785787583413143
+          ]
+        },
+        {
+          "translate": [
+            -0.08500355129084187,
+            0.030637341796290105,
+            -0.08794058922967014
+          ],
+          "scale": [
+            8.01460553634408e-05,
+            0.00010098402975793541,
+            8.01460553634408e-05
+          ]
+        },
+        {
+          "translate": [
+            -0.03619038400946267,
+            0.006217505264129748,
+            -0.036029568738593136
+          ],
+          "scale": [
+            0.00024639343968654355,
+            0.00031045573400504485,
+            0.00024639343968654355
+          ]
+        },
+        {
+          "translate": [
+            -0.056941529607034046,
+            0.039830674891906295,
+            -0.031785561316171815
+          ],
+          "scale": [
+            0.00019121345999020736,
+            0.0002409289595876613,
+            0.00019121345999020736
+          ]
+        },
+        {
+          "translate": [
+            -0.08443235628190596,
+            0.047452105096715776,
+            -0.04628834122342999
+          ],
+          "scale": [
+            0.00014983796217310632,
+            0.00018879583233811397,
+            0.00014983796217310632
+          ]
+        },
+        {
+          "translate": [
+            -0.018325795329126423,
+            0.030902125086097187,
+            -0.061467345002768604
+          ],
+          "scale": [
+            0.00023299523662591634,
+            0.0002935739981486546,
+            0.00023299523662591634
+          ]
+        },
+        {
+          "translate": [
+            -0.01841576162613348,
+            0.009337905509823838,
+            -0.06163760249864799
+          ],
+          "scale": [
+            0.00029663217817434015,
+            0.0003737565444996686,
+            0.00029663217817434015
+          ]
+        },
+        {
+          "translate": [
+            -0.04131549925293477,
+            0.006726621278027307,
+            -0.033515058799603696
+          ],
+          "scale": [
+            9.976854511677913e-05,
+            0.0001257083668471417,
+            9.976854511677913e-05
+          ]
+        },
+        {
+          "translate": [
+            -0.019033774354163983,
+            0.0311296166155168,
+            -0.0667154192199128
+          ],
+          "scale": [
+            0.00023073667135398962,
+            0.00029072820590602696,
+            0.00023073667135398962
+          ]
+        },
+        {
+          "translate": [
+            -0.049477582415534765,
+            0.005655144735311169,
+            -0.03132865818751747
+          ],
+          "scale": [
+            0.00018414496529530088,
+            0.00023202265627207913,
+            0.00018414496529530088
+          ]
+        },
+        {
+          "translate": [
+            -0.051992526006018315,
+            0.029573539813756575,
+            -0.0316761770672487
+          ],
+          "scale": [
+            0.00016784765778495126,
+            0.00021148804880903856,
+            0.00016784765778495126
+          ]
+        },
+        {
+          "translate": [
+            -0.08863547696515946,
+            0.04587682193879663,
+            -0.08493292920293712
+          ],
+          "scale": [
+            0.00018527107032064127,
+            0.000233441548604008,
+            0.00018527107032064127
+          ]
+        },
+        {
+          "translate": [
+            -0.05405625265955739,
+            0.03795433305396127,
+            -0.03197672205795421
+          ],
+          "scale": [
+            8.931308319025826e-05,
+            0.0001125344848197254,
+            8.931308319025826e-05
+          ]
+        },
+        {
+          "translate": [
+            -0.0382793190286324,
+            0.024414717199198657,
+            -0.10135237369199822
+          ],
+          "scale": [
+            0.0003002112828995786,
+            0.000378266216453469,
+            0.0003002112828995786
+          ]
+        },
+        {
+          "translate": [
+            -0.0405304513417629,
+            0.020640971283426388,
+            -0.03452617238920832
+          ],
+          "scale": [
+            0.0002155763937165818,
+            0.0002716262560828931,
+            0.0002155763937165818
+          ]
+        },
+        {
+          "translate": [
+            -0.07718397990657015,
+            0.013137782342356599,
+            -0.03913394134944324
+          ],
+          "scale": [
+            0.000125094596928412,
+            0.00015761919212979911,
+            0.000125094596928412
+          ]
+        },
+        {
+          "translate": [
+            -0.042180055283027214,
+            0.019936972120584963,
+            -0.10157574630486786
+          ],
+          "scale": [
+            0.0003121363990740522,
+            0.0003932918628333058,
+            0.0003121363990740522
+          ]
+        },
+        {
+          "translate": [
+            -0.026571646397231037,
+            0.047693738723026256,
+            -0.04458635234915299
+          ],
+          "scale": [
+            0.0001095009336199394,
+            0.00013797117636112362,
+            0.0001095009336199394
+          ]
+        },
+        {
+          "translate": [
+            -0.03239949782070313,
+            0.005614162415397151,
+            -0.09740163453379938
+          ],
+          "scale": [
+            7.423559806993774e-05,
+            9.353685356812156e-05,
+            7.423559806993774e-05
+          ]
+        },
+        {
+          "translate": [
+            -0.062394059502061984,
+            0.007164542483614193,
+            -0.10436333422057587
+          ],
+          "scale": [
+            0.00023762410640749086,
+            0.0002994063740734385,
+            0.00023762410640749086
+          ]
+        },
+        {
+          "translate": [
+            -0.07530243359351659,
+            0.03329111432309425,
+            -0.03829630368439847
+          ],
+          "scale": [
+            9.949204215555586e-05,
+            0.0001253599731160004,
+            9.949204215555586e-05
+          ]
+        },
+        {
+          "translate": [
+            -0.08773324682449041,
+            0.031616037841680794,
+            -0.08567292653489898
+          ],
+          "scale": [
+            0.00028960687739804043,
+            0.00036490466552153094,
+            0.00028960687739804043
+          ]
+        },
+        {
+          "translate": [
+            -0.05961681979105923,
+            0.0293281568007692,
+            -0.10475892584805427
+          ],
+          "scale": [
+            0.0002597269174975695,
+            0.00032725591604693756,
+            0.0002597269174975695
+          ]
+        },
+        {
+          "translate": [
+            -0.08601628263115839,
+            0.04041139130207944,
+            -0.04874977449091216
+          ],
+          "scale": [
+            0.00019086038802464407,
+            0.00024048408891105155,
+            0.00019086038802464407
+          ]
+        },
+        {
+          "translate": [
+            -0.018771415311530183,
+            0.014238385177703467,
+            -0.06664031120252148
+          ],
+          "scale": [
+            9.200164819040825e-05,
+            0.00011592207671991439,
+            9.200164819040825e-05
+          ]
+        },
+        {
+          "translate": [
+            -0.038445323039847656,
+            0.00978648456928925,
+            -0.03475558914680345
+          ],
+          "scale": [
+            0.00016756057648848323,
+            0.00021112632637548887,
+            0.00016756057648848323
+          ]
+        },
+        {
+          "translate": [
+            -0.0475162157683168,
+            0.03010067857486511,
+            -0.03193297937292214
+          ],
+          "scale": [
+            0.00021762449694674512,
+            0.00027420686615289884,
+            0.00021762449694674512
+          ]
+        }
+      ]
+    }
+  ]
+}

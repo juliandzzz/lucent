@@ -1,0 +1,224 @@
+{
+  "render": {
+    "width": 640,
+    "height": 480,
+    "spp": 96,
+    "max_depth": 5,
+    "integrator": "bdpt",
+    "sampler": "independent"
+  },
+  "postprocess": {
+    "denoise": true,
+    "tonemap": "aces",
+    "exposure": -0.25,
+    "vignette": 0.42
+  },
+  "camera": {
+    "type": "perspective",
+    "eye": [2.05, 2.18, -2.37],
+    "target": [-0.21, 0.2, 0.55],
+    "up": [0, 1, 0],
+    "fov": 52
+  },
+  "textures": {
+    "mosaic": {
+      "type": "image",
+      "file": "../assets/hero_caustics/lagoon.png",
+      "scale": [2, 2]
+    },
+    "wall_tiles": {
+      "type": "image",
+      "file": "../assets/hero_caustics/lagoon.png",
+      "scale": [2, 0.8]
+    }
+  },
+  "materials": {
+    "pool_floor": {
+      "type": "diffuse",
+      "albedo": "mosaic"
+    },
+    "facade": {
+      "type": "diffuse",
+      "albedo": "wall_tiles"
+    },
+    "water": {
+      "type": "dielectric",
+      "ior": 1.333,
+      "albedo": [0.67, 0.96, 1]
+    },
+    "depth_band": {
+      "type": "diffuse",
+      "albedo": [0.012, 0.094, 0.21]
+    },
+    "chrome": {
+      "type": "rough_conductor",
+      "roughness": 0.32,
+      "albedo": [0.71, 0.78, 0.85]
+    },
+    "footing": {
+      "type": "diffuse",
+      "albedo": [0.015, 0.034, 0.04]
+    }
+  },
+  "lights": [
+    {
+      "type": "directional",
+      "direction": [0.34, 1, -0.28],
+      "radiance": [3.45, 3.98, 4.35]
+    }
+  ],
+  "objects": [
+    {
+      "type": "mesh",
+      "file": "../assets/hero_caustics/ripples.ply",
+      "material": "water",
+      "transform": {
+        "translate": [0, 2.4, 0],
+        "scale": 1,
+        "rotate_deg": [0, 0, 0]
+      }
+    },
+    {
+      "type": "rectangle",
+      "material": "pool_floor",
+      "transform": {
+        "translate": [0, 0, 0],
+        "rotate_deg": [-90, 0, 0],
+        "scale": [3.2, 3.2, 1]
+      }
+    },
+    {
+      "type": "rectangle",
+      "material": "facade",
+      "transform": {
+        "translate": [0, 1.28, 3.2],
+        "rotate_deg": [0, 180, 0],
+        "scale": [3.2, 1.28, 1]
+      }
+    },
+    {
+      "type": "rectangle",
+      "material": "facade",
+      "transform": {
+        "translate": [-3.2, 1.28, 0],
+        "rotate_deg": [0, 90, 0],
+        "scale": [3.2, 1.28, 1]
+      }
+    },
+    {
+      "type": "rectangle",
+      "material": "facade",
+      "transform": {
+        "translate": [3.2, 1.28, 0],
+        "rotate_deg": [0, -90, 0],
+        "scale": [3.2, 1.28, 1]
+      }
+    },
+    {
+      "type": "rectangle",
+      "material": "facade",
+      "transform": {
+        "translate": [0, 1.28, -3.2],
+        "rotate_deg": [0, 0, 0],
+        "scale": [3.2, 1.28, 1]
+      }
+    },
+    {
+      "type": "rectangle",
+      "material": "depth_band",
+      "transform": {
+        "translate": [0, 0.36, 3.197],
+        "rotate_deg": [0, 180, 0],
+        "scale": [3.2, 0.049, 1]
+      }
+    },
+    {
+      "type": "rectangle",
+      "material": "depth_band",
+      "transform": {
+        "translate": [-3.197, 0.36, 0],
+        "rotate_deg": [0, 90, 0],
+        "scale": [3.2, 0.049, 1]
+      }
+    },
+    {
+      "type": "mesh",
+      "file": "../assets/hero_caustics/rail.ply",
+      "material": "chrome",
+      "transform": {
+        "scale": 1
+      },
+      "instances": [
+        {
+          "translate": [-3.208, 0.425, 0.16]
+        },
+        {
+          "translate": [-3.208, 0.425, 1.05]
+        }
+      ]
+    },
+    {
+      "type": "cube",
+      "material": "chrome",
+      "transform": {
+        "scale": [0.13, 0.052, 0.9]
+      },
+      "instances": [
+        {
+          "translate": [-2.91, 0.68, 0.605]
+        },
+        {
+          "translate": [-2.91, 0.996, 0.605]
+        },
+        {
+          "translate": [-2.91, 1.312, 0.605]
+        },
+        {
+          "translate": [-2.91, 1.628, 0.605]
+        },
+        {
+          "translate": [-2.91, 1.944, 0.605]
+        },
+        {
+          "translate": [-2.91, 2.26, 0.605]
+        }
+      ]
+    },
+    {
+      "type": "cube",
+      "material": "footing",
+      "transform": {
+        "scale": [0.105, 0.008, 0.806]
+      },
+      "instances": [
+        {
+          "translate": [-2.91, 0.705, 0.605]
+        },
+        {
+          "translate": [-2.91, 1.021, 0.605]
+        },
+        {
+          "translate": [-2.91, 1.337, 0.605]
+        },
+        {
+          "translate": [-2.91, 1.653, 0.605]
+        },
+        {
+          "translate": [-2.91, 1.969, 0.605]
+        },
+        {
+          "translate": [-2.91, 2.285, 0.605]
+        }
+      ]
+    },
+    {
+      "type": "cube",
+      "material": "footing",
+      "transform": {
+        "translate": [2, 3.8, 3.97],
+        "scale": [6, 0.1, 2.4],
+        "rotate_deg": [0, -12, 0]
+      }
+    }
+  ]
+}

@@ -1,0 +1,270 @@
+{
+  "render": {
+    "width": 960,
+    "height": 600,
+    "spp": 256,
+    "max_depth": 6,
+    "integrator": "adaptive",
+    "sampler": "halton",
+    "firefly_clamp": 0
+  },
+  "postprocess": {
+    "denoise": true,
+    "tonemap": "aces",
+    "exposure": -1.3,
+    "bloom": true,
+    "bloom_threshold": 2.5,
+    "bloom_intensity": 0.015,
+    "vignette": 0.28
+  },
+  "camera": {
+    "type": "perspective",
+    "eye": [
+      0,
+      0.15,
+      -3.2
+    ],
+    "target": [
+      0,
+      0.12,
+      2
+    ],
+    "up": [
+      0,
+      1,
+      0
+    ],
+    "fov": 38
+  },
+  "environment": {
+    "type": "constant",
+    "color": [
+      0.0025,
+      0.0045,
+      0.01
+    ],
+    "scale": 1
+  },
+  "materials": {
+    "fogged_glass": {
+      "type": "wave_optics",
+      "albedo": [
+        0.98,
+        0.99,
+        1
+      ],
+      "transmission": 0.94,
+      "ior": 1.5,
+      "particle_radius_um": 5.2,
+      "packing_fraction": 0.4,
+      "polydispersity": 0.045,
+      "haze": 0.78,
+      "roughness": 0.004
+    },
+    "frame_metal": {
+      "type": "micrograin",
+      "albedo": [
+        0.55,
+        0.58,
+        0.62
+      ],
+      "coverage": 0.25,
+      "roughness": 0.85,
+      "metallic": 0,
+      "substrate_albedo": [
+        0.05,
+        0.055,
+        0.07
+      ],
+      "substrate_roughness": 0.28,
+      "substrate_metallic": 0.85,
+      "grain_aspect": 1.4
+    },
+    "sill_wood": {
+      "type": "diffuse",
+      "albedo": [
+        0.06,
+        0.05,
+        0.045
+      ],
+      "roughness": 0.88
+    },
+    "lamp_warm": {
+      "type": "emissive",
+      "emission": [
+        420,
+        305,
+        165
+      ]
+    },
+    "lamp_white": {
+      "type": "emissive",
+      "emission": [
+        460,
+        445,
+        425
+      ]
+    },
+    "lamp_gold": {
+      "type": "emissive",
+      "emission": [
+        390,
+        255,
+        105
+      ]
+    },
+    "lamp_cool": {
+      "type": "emissive",
+      "emission": [
+        175,
+        345,
+        490
+      ]
+    },
+    "lamp_red": {
+      "type": "emissive",
+      "emission": [
+        440,
+        110,
+        65
+      ]
+    }
+  },
+  "objects": [
+    {
+      "type": "rectangle",
+      "material": "fogged_glass",
+      "transform": {
+        "translate": [
+          0,
+          0.15,
+          -0.6
+        ],
+        "rotate_deg": [
+          0,
+          180,
+          0
+        ],
+        "scale": [
+          2.2,
+          1.45,
+          1
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "frame_metal",
+      "transform": {
+        "translate": [
+          -0.08,
+          0.15,
+          -0.64
+        ],
+        "scale": [
+          0.032,
+          2.9,
+          0.035
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "frame_metal",
+      "transform": {
+        "translate": [
+          0,
+          -0.26,
+          -0.64
+        ],
+        "scale": [
+          4.2,
+          0.028,
+          0.035
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "frame_metal",
+      "transform": {
+        "translate": [
+          0,
+          -0.78,
+          -0.58
+        ],
+        "scale": [
+          3.6,
+          0.09,
+          0.14
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "sill_wood",
+      "transform": {
+        "translate": [
+          0,
+          -0.88,
+          -0.62
+        ],
+        "scale": [
+          4.2,
+          0.12,
+          0.45
+        ]
+      }
+    },
+    {
+      "type": "sphere",
+      "material": "lamp_white",
+      "center": [
+        -1.55,
+        0.62,
+        6.2
+      ],
+      "radius": 0.06
+    },
+    {
+      "type": "sphere",
+      "material": "lamp_warm",
+      "center": [
+        1.55,
+        0.42,
+        5.8
+      ],
+      "radius": 0.066
+    },
+    {
+      "type": "sphere",
+      "material": "lamp_cool",
+      "center": [
+        0.42,
+        0.96,
+        7.6
+      ],
+      "radius": 0.054
+    },
+    {
+      "type": "sphere",
+      "material": "lamp_gold",
+      "center": [
+        -0.88,
+        -0.68,
+        6.8
+      ],
+      "radius": 0.056
+    },
+    {
+      "type": "sphere",
+      "material": "lamp_red",
+      "center": [
+        1.15,
+        -0.72,
+        7.4
+      ],
+      "radius": 0.048
+    }
+  ]
+}

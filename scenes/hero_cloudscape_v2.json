@@ -1,0 +1,279 @@
+{
+  "render": {
+    "width": 800,
+    "height": 450,
+    "spp": 96,
+    "max_depth": 24,
+    "integrator": "adaptive",
+    "sampler": "halton",
+    "firefly_clamp": 24
+  },
+  "postprocess": {
+    "denoise": true,
+    "tonemap": "aces",
+    "exposure": -0.2,
+    "bloom": true,
+    "bloom_threshold": 1.15,
+    "bloom_intensity": 0.08,
+    "vignette": 0.12
+  },
+  "camera": {
+    "type": "perspective",
+    "eye": [
+      0,
+      0.5,
+      -4
+    ],
+    "target": [
+      1.5,
+      9.8,
+      22
+    ],
+    "up": [
+      0,
+      1,
+      0
+    ],
+    "fov": 44
+  },
+  "environment": {
+    "type": "physical_sky",
+    "sun_direction": [
+      0.52,
+      0.38,
+      0.76
+    ],
+    "sun_angular_radius_deg": 0.55,
+    "sun_radiance": [
+      28000,
+      23500,
+      18000
+    ],
+    "turbidity": 2.2,
+    "ground_albedo": [
+      0.16,
+      0.2,
+      0.28
+    ],
+    "scale": 1
+  },
+  "materials": {
+    "boundary": {
+      "type": "medium_boundary"
+    }
+  },
+  "media": {
+    "cumulus_hero_left": {
+      "type": "procedural_cloudscape",
+      "cloud_genus": "cumulus",
+      "bounds_min": [
+        -13,
+        2.5,
+        11
+      ],
+      "bounds_max": [
+        -1,
+        11.5,
+        22
+      ],
+      "macro_resolution": [
+        20,
+        16,
+        18
+      ],
+      "droplet_diameter_um": 12,
+      "coverage": 0.5,
+      "wind_shear": 0.3,
+      "noise_scale": 1.9,
+      "sigma_a": [
+        0.004,
+        0.003,
+        0.002
+      ],
+      "sigma_s": [
+        5.8,
+        5.8,
+        5.8
+      ],
+      "density_scale": 1,
+      "seed": 19,
+      "noise_threshold": 0.05
+    },
+    "anvil_hero_right": {
+      "type": "procedural_cloudscape",
+      "cloud_genus": "anvil",
+      "bounds_min": [
+        1.5,
+        3,
+        17.5
+      ],
+      "bounds_max": [
+        19.5,
+        17.5,
+        33.5
+      ],
+      "macro_resolution": [
+        24,
+        18,
+        22
+      ],
+      "droplet_diameter_um": 14,
+      "coverage": 0.54,
+      "wind_shear": 0.42,
+      "noise_scale": 1.75,
+      "sigma_a": [
+        0.004,
+        0.003,
+        0.002
+      ],
+      "sigma_s": [
+        5.2,
+        5.2,
+        5.2
+      ],
+      "density_scale": 1,
+      "seed": 108,
+      "noise_threshold": 0.04
+    },
+    "lenticular_high_left": {
+      "type": "procedural_cloudscape",
+      "cloud_genus": "lenticularis",
+      "bounds_min": [
+        -22,
+        9,
+        25
+      ],
+      "bounds_max": [
+        -4,
+        16.5,
+        38
+      ],
+      "macro_resolution": [
+        18,
+        12,
+        16
+      ],
+      "droplet_diameter_um": 10,
+      "coverage": 0.56,
+      "wind_shear": 0.15,
+      "noise_scale": 1.5,
+      "sigma_a": [
+        0.003,
+        0.003,
+        0.002
+      ],
+      "sigma_s": [
+        3.6,
+        3.6,
+        3.6
+      ],
+      "density_scale": 1,
+      "seed": 7
+    },
+    "cirrus_panorama_back": {
+      "type": "procedural_cloudscape",
+      "cloud_genus": "panorama",
+      "bounds_min": [
+        -34,
+        14.5,
+        39
+      ],
+      "bounds_max": [
+        34,
+        28,
+        62
+      ],
+      "macro_resolution": [
+        20,
+        12,
+        16
+      ],
+      "droplet_diameter_um": 8,
+      "coverage": 0.5,
+      "wind_shear": 0.5,
+      "noise_scale": 1.3,
+      "sigma_a": [
+        0.002,
+        0.002,
+        0.001
+      ],
+      "sigma_s": [
+        2.2,
+        2.2,
+        2.2
+      ],
+      "density_scale": 1,
+      "seed": 42
+    }
+  },
+  "objects": [
+    {
+      "type": "cube",
+      "material": "boundary",
+      "interior_medium": "cumulus_hero_left",
+      "transform": {
+        "translate": [
+          -7,
+          7,
+          16.5
+        ],
+        "scale": [
+          12,
+          9,
+          11
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "boundary",
+      "interior_medium": "anvil_hero_right",
+      "transform": {
+        "translate": [
+          10.5,
+          10.25,
+          25.5
+        ],
+        "scale": [
+          18,
+          14.5,
+          16
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "boundary",
+      "interior_medium": "lenticular_high_left",
+      "transform": {
+        "translate": [
+          -13,
+          12.75,
+          31.5
+        ],
+        "scale": [
+          18,
+          7.5,
+          13
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "boundary",
+      "interior_medium": "cirrus_panorama_back",
+      "transform": {
+        "translate": [
+          0,
+          21.25,
+          50.5
+        ],
+        "scale": [
+          68,
+          13.5,
+          23
+        ]
+      }
+    }
+  ]
+}

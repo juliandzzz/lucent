@@ -1,0 +1,27 @@
+{
+  // Classic Cornell Box with Diffuse, RoughConductor Gold, and Dielectric Glass
+  "render": { "width": 512, "height": 512, "spp": 128, "max_depth": 8, "integrator": "adaptive", "sampler": "halton" },
+  "postprocess": { "denoise": true, "tonemap": "aces", "exposure": 0.0, "bloom": true, "bloom_threshold": 1.5, "bloom_intensity": 0.12 },
+  "camera": { "type": "perspective", "eye": [0.0, 1.0, 3.8], "target": [0.0, 1.0, 0.0], "up": [0.0, 1.0, 0.0], "fov": 39.0 },
+  "materials": {
+    "white": { "type": "diffuse", "albedo": [0.73, 0.73, 0.73] },
+    "red":   { "type": "diffuse", "albedo": [0.65, 0.05, 0.05] },
+    "green": { "type": "diffuse", "albedo": [0.12, 0.45, 0.15] },
+    "light": { "type": "emissive", "emission": [18.0, 16.5, 13.5] },
+    "gold":  { "type": "rough_conductor", "eta": [0.17, 0.35, 1.5], "k": [3.1, 2.7, 1.9], "roughness": 0.18 },
+    "glass": { "type": "dielectric", "ior": 1.5, "albedo": [0.98, 0.99, 1.0] }
+  },
+  "objects": [
+    // Floor, Ceiling, Back, Left, Right walls (rectangle is [-1,1]^2 in z=0 with +Z normal)
+    { "type": "rectangle", "material": "white", "transform": { "translate": [0.0, 0.0, 0.0], "rotate_deg": [-90.0, 0.0, 0.0] } },
+    { "type": "rectangle", "material": "white", "transform": { "translate": [0.0, 2.0, 0.0], "rotate_deg": [90.0, 0.0, 0.0] } },
+    { "type": "rectangle", "material": "white", "transform": { "translate": [0.0, 1.0, -1.0] } },
+    { "type": "rectangle", "material": "red",   "transform": { "translate": [-1.0, 1.0, 0.0], "rotate_deg": [0.0, 90.0, 0.0] } },
+    { "type": "rectangle", "material": "green", "transform": { "translate": [1.0, 1.0, 0.0], "rotate_deg": [0.0, -90.0, 0.0] } },
+    // Ceiling Area Light
+    { "type": "rectangle", "material": "light", "transform": { "translate": [0.0, 1.995, 0.0], "rotate_deg": [90.0, 0.0, 0.0], "scale": [0.35, 0.35, 1.0] } },
+    // Hero Spheres
+    { "type": "sphere", "material": "gold",  "transform": { "translate": [-0.42, 0.38, -0.25], "scale": 0.38 } },
+    { "type": "sphere", "material": "glass", "transform": { "translate": [0.42, 0.36, 0.2],   "scale": 0.36 } }
+  ]
+}

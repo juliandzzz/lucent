@@ -1,0 +1,355 @@
+{
+  "render": {
+    "width": 960,
+    "height": 600,
+    "spp": 256,
+    "max_depth": 8,
+    "integrator": "adaptive",
+    "sampler": "halton",
+    "firefly_clamp": 12
+  },
+  "postprocess": {
+    "denoise": true,
+    "tonemap": "aces",
+    "exposure": 0,
+    "bloom": true,
+    "bloom_threshold": 1.8,
+    "bloom_intensity": 0.03,
+    "vignette": 0.25
+  },
+  "camera": {
+    "type": "perspective",
+    "eye": [
+      0,
+      1.28,
+      4.45
+    ],
+    "target": [
+      0,
+      0.58,
+      0
+    ],
+    "up": [
+      0,
+      1,
+      0
+    ],
+    "fov": 31
+  },
+  "environment": {
+    "type": "constant",
+    "color": [
+      0.022,
+      0.026,
+      0.036
+    ],
+    "scale": 1
+  },
+  "textures": {
+    "wood_diff": {
+      "type": "image",
+      "file": "../assets/hero_optics/dark_wooden_planks_diff_1k.jpg",
+      "linear": false,
+      "scale": [
+        3,
+        3
+      ]
+    },
+    "wood_rough": {
+      "type": "image",
+      "file": "../assets/hero_optics/dark_wooden_planks_rough_1k.jpg",
+      "linear": true,
+      "scale": [
+        3,
+        3
+      ]
+    },
+    "wood_nor": {
+      "type": "normal",
+      "file": "../assets/hero_optics/dark_wooden_planks_nor_gl_1k.jpg",
+      "linear": true,
+      "scale": [
+        3,
+        3
+      ]
+    }
+  },
+  "materials": {
+    "dusty_bronze": {
+      "type": "micrograin",
+      "albedo": [
+        0.85,
+        0.81,
+        0.74
+      ],
+      "coverage": 0.18,
+      "roughness": 0.94,
+      "metallic": 0,
+      "substrate_albedo": [
+        0.52,
+        0.28,
+        0.09
+      ],
+      "substrate_roughness": 0.22,
+      "substrate_metallic": 0.96,
+      "grain_aspect": 2.2
+    },
+    "rusted_iron": {
+      "type": "micrograin",
+      "albedo": [
+        0.38,
+        0.095,
+        0.02
+      ],
+      "coverage": 0.44,
+      "roughness": 0.92,
+      "metallic": 0,
+      "substrate_albedo": [
+        0.16,
+        0.18,
+        0.22
+      ],
+      "substrate_roughness": 0.28,
+      "substrate_metallic": 0.96,
+      "grain_aspect": 1.65
+    },
+    "eon_terracotta": {
+      "type": "diffuse",
+      "albedo": [
+        0.76,
+        0.3,
+        0.15
+      ],
+      "roughness": 0.95
+    },
+    "eon_chalk": {
+      "type": "diffuse",
+      "albedo": [
+        0.54,
+        0.66,
+        0.6
+      ],
+      "roughness": 0.96
+    },
+    "table": {
+      "type": "principled",
+      "albedo": "wood_diff",
+      "roughness": "wood_rough",
+      "specular": 0.35
+    },
+    "backdrop": {
+      "type": "diffuse",
+      "albedo": [
+        0.025,
+        0.03,
+        0.044
+      ],
+      "roughness": 0.92
+    },
+    "lamp": {
+      "type": "emissive"
+    }
+  },
+  "objects": [
+    {
+      "type": "mesh",
+      "file": "../assets/meshes/bunny.ply",
+      "material": "dusty_bronze",
+      "transform": {
+        "translate": [
+          0.05,
+          -0.021,
+          0.05
+        ],
+        "rotate_deg": [
+          -90,
+          20,
+          0
+        ],
+        "scale": [
+          0.95,
+          0.95,
+          0.95
+        ]
+      }
+    },
+    {
+      "type": "sphere",
+      "material": "rusted_iron",
+      "center": [
+        -1.18,
+        0.46,
+        0.25
+      ],
+      "radius": 0.46
+    },
+    {
+      "type": "sphere",
+      "material": "eon_terracotta",
+      "center": [
+        1.18,
+        0.42,
+        0.35
+      ],
+      "radius": 0.42
+    },
+    {
+      "type": "sphere",
+      "material": "eon_chalk",
+      "center": [
+        -0.52,
+        0.24,
+        0.95
+      ],
+      "radius": 0.24
+    },
+    {
+      "type": "rectangle",
+      "material": "table",
+      "normal_map": "wood_nor",
+      "normal_strength": 0.45,
+      "transform": {
+        "translate": [
+          0,
+          0,
+          0
+        ],
+        "rotate_deg": [
+          -90,
+          0,
+          0
+        ],
+        "scale": [
+          5.5,
+          4.5,
+          1
+        ]
+      }
+    },
+    {
+      "type": "rectangle",
+      "material": "backdrop",
+      "transform": {
+        "translate": [
+          0,
+          2.2,
+          -3.6
+        ],
+        "rotate_deg": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          9,
+          5.5,
+          1
+        ]
+      }
+    },
+    {
+      "type": "rectangle",
+      "material": "lamp",
+      "emission": [
+        17,
+        13.8,
+        10
+      ],
+      "transform": {
+        "translate": [
+          -3.4,
+          3.2,
+          2
+        ],
+        "rotate_deg": [
+          42,
+          128,
+          0
+        ],
+        "scale": [
+          1.6,
+          1.3,
+          1
+        ]
+      }
+    },
+    {
+      "type": "rectangle",
+      "material": "lamp",
+      "emission": [
+        22,
+        16,
+        10.5
+      ],
+      "transform": {
+        "translate": [
+          3.2,
+          3.3,
+          -1.8
+        ],
+        "rotate_deg": [
+          48,
+          -52,
+          0
+        ],
+        "scale": [
+          1.7,
+          1.2,
+          1
+        ]
+      }
+    },
+    {
+      "type": "rectangle",
+      "material": "lamp",
+      "emission": [
+        8.5,
+        12,
+        17.5
+      ],
+      "transform": {
+        "translate": [
+          -3,
+          3.1,
+          -2
+        ],
+        "rotate_deg": [
+          46,
+          48,
+          0
+        ],
+        "scale": [
+          1.4,
+          1.1,
+          1
+        ]
+      }
+    },
+    {
+      "type": "rectangle",
+      "material": "lamp",
+      "emission": [
+        3.8,
+        4,
+        4.4
+      ],
+      "transform": {
+        "translate": [
+          0,
+          4.2,
+          1.2
+        ],
+        "rotate_deg": [
+          85,
+          0,
+          0
+        ],
+        "scale": [
+          2.4,
+          1.6,
+          1
+        ]
+      }
+    }
+  ]
+}

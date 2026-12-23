@@ -1,0 +1,485 @@
+// Three ball lenses | centered relay through an angled red mirror.
+{
+  "render": {
+    "width": 960,
+    "height": 600,
+    "spp": 128,
+    "max_depth": 16,
+    "integrator": "hybrid",
+    "sampler": "halton",
+    "firefly_clamp": 0
+  },
+  "postprocess": {
+    "denoise": true,
+    "tonemap": "aces",
+    "bloom": true,
+    "bloom_threshold": 1.4,
+    "bloom_intensity": 0.06,
+    "vignette": 0.15
+  },
+  "camera": {
+    "eye": [
+      -1.78,
+      2.93,
+      -8.48
+    ],
+    "target": [
+      0.065,
+      2.28,
+      0.1
+    ],
+    "fov": 34
+  },
+  "environment": {
+    "type": "constant",
+    "color": [
+      0.025,
+      0.022,
+      0.02
+    ]
+  },
+  "materials": {
+    "plaster": {
+      "type": "diffuse",
+      "albedo": [
+        0.665,
+        0.573,
+        0.456
+      ],
+      "roughness": 0.38
+    },
+    "stone": {
+      "type": "diffuse",
+      "albedo": [
+        0.42,
+        0.352,
+        0.272
+      ]
+    },
+    "well": {
+      "type": "diffuse",
+      "albedo": [
+        0.032,
+        0.023,
+        0.019
+      ]
+    },
+    "bronze": {
+      "type": "principled",
+      "albedo": [
+        0.14,
+        0.095,
+        0.064
+      ],
+      "metallic": 0.62,
+      "roughness": 0.38
+    },
+    "silk": {
+      "type": "emissive",
+      "emission": [
+        6.5,
+        5.8,
+        5.2
+      ]
+    },
+    "lamp": {
+      "type": "emissive",
+      "emission": [
+        38000,
+        31000,
+        22000
+      ]
+    },
+    "mirror": {
+      "type": "conductor",
+      "albedo": [
+        0.96,
+        0.032,
+        0.009
+      ]
+    },
+    "lens": {
+      "type": "dielectric",
+      "ior": 1.5
+    },
+    "boundary": {
+      "type": "medium_boundary"
+    }
+  },
+  "media": {
+    "mist": {
+      "type": "homogeneous",
+      "sigma_s": [
+        0.082,
+        0.082,
+        0.082
+      ],
+      "sigma_a": [
+        0.012,
+        0.014,
+        0.018
+      ],
+      "g": 0.22
+    }
+  },
+  "objects": [
+    {
+      "type": "cube",
+      "material": "boundary",
+      "transform": {
+        "translate": [
+          -0.7,
+          2.85,
+          0.1
+        ],
+        "scale": [
+          8.6,
+          6,
+          4.7
+        ]
+      },
+      "interior_medium": "mist"
+    },
+    {
+      "type": "cube",
+      "material": "plaster",
+      "transform": {
+        "translate": [
+          0,
+          3,
+          2.19
+        ],
+        "scale": [
+          16,
+          8,
+          0.1
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "stone",
+      "transform": {
+        "translate": [
+          0,
+          -0.05,
+          0
+        ],
+        "scale": [
+          16,
+          0.1,
+          12
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "plaster",
+      "transform": {
+        "translate": [
+          0,
+          5.75,
+          0
+        ],
+        "scale": [
+          16,
+          0.1,
+          12
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "plaster",
+      "transform": {
+        "translate": [
+          3.392,
+          0.515,
+          0
+        ],
+        "scale": [
+          0.184,
+          1.03,
+          12
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "plaster",
+      "transform": {
+        "translate": [
+          3.392,
+          4.5,
+          0
+        ],
+        "scale": [
+          0.184,
+          4.6,
+          12
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "plaster",
+      "transform": {
+        "translate": [
+          3.392,
+          1.615,
+          -4.37216
+        ],
+        "scale": [
+          0.184,
+          1.17,
+          6
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "plaster",
+      "transform": {
+        "translate": [
+          3.392,
+          1.615,
+          2.88784
+        ],
+        "scale": [
+          0.184,
+          1.17,
+          6
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "well",
+      "transform": {
+        "translate": [
+          3.498,
+          1.615,
+          -0.74216
+        ],
+        "scale": [
+          0.028,
+          1.17,
+          1.26
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "bronze",
+      "transform": {
+        "translate": [
+          0,
+          0.065,
+          0
+        ],
+        "scale": [
+          0.94,
+          0.13,
+          0.81
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "well",
+      "transform": {
+        "translate": [
+          0,
+          0.145,
+          0
+        ],
+        "scale": [
+          0.87,
+          0.03,
+          0.75
+        ]
+      }
+    },
+    {
+      "type": "rectangle",
+      "material": "lamp",
+      "transform": {
+        "translate": [
+          0,
+          0.17,
+          0
+        ],
+        "rotate_deg": [
+          -90,
+          0,
+          0
+        ],
+        "scale": [
+          0.031,
+          0.031,
+          1
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "bronze",
+      "transform": {
+        "translate": [
+          0,
+          0.336,
+          -0.343
+        ],
+        "scale": [
+          0.87,
+          0.412,
+          0.064
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "bronze",
+      "transform": {
+        "translate": [
+          0,
+          0.336,
+          0.343
+        ],
+        "scale": [
+          0.87,
+          0.412,
+          0.064
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "bronze",
+      "transform": {
+        "translate": [
+          -0.4,
+          0.336,
+          0
+        ],
+        "scale": [
+          0.07,
+          0.412,
+          0.622
+        ]
+      }
+    },
+    {
+      "type": "cube",
+      "material": "bronze",
+      "transform": {
+        "translate": [
+          0.2915,
+          0.336,
+          0
+        ],
+        "scale": [
+          0.28700000000000003,
+          0.412,
+          0.622
+        ]
+      }
+    },
+    {
+      "type": "rectangle",
+      "material": "silk",
+      "transform": {
+        "translate": [
+          -4.36,
+          3.84,
+          -2.61
+        ],
+        "rotate_deg": [
+          18,
+          57,
+          0
+        ],
+        "scale": [
+          0.196,
+          1.28,
+          1
+        ]
+      }
+    },
+    {
+      "type": "sphere",
+      "center": [
+        -1.26,
+        2.77,
+        0.25
+      ],
+      "radius": 0.6,
+      "material": "lens",
+      "exterior_medium": "mist"
+    },
+    {
+      "type": "sphere",
+      "center": [
+        0.39525,
+        1.9649,
+        0.3348
+      ],
+      "radius": 0.419,
+      "material": "lens",
+      "exterior_medium": "mist"
+    },
+    {
+      "type": "sphere",
+      "center": [
+        2.1,
+        3.47,
+        -0.026
+      ],
+      "radius": 0.425,
+      "material": "lens",
+      "exterior_medium": "mist"
+    },
+    {
+      "type": "cube",
+      "material": "bronze",
+      "transform": {
+        "translate": [
+          0.8392288719225176,
+          4.054100423432185,
+          0.7320063479179909
+        ],
+        "scale": [
+          1.2,
+          0.99,
+          0.054
+        ],
+        "rotate_deg": [
+          56.20665557065343,
+          138.10410282597758,
+          0
+        ]
+      }
+    },
+    {
+      "type": "rectangle",
+      "material": "mirror",
+      "transform": {
+        "translate": [
+          0.85,
+          4.03,
+          0.72
+        ],
+        "rotate_deg": [
+          56.20665557065343,
+          138.10410282597758,
+          0
+        ],
+        "scale": [
+          0.575,
+          0.47,
+          1
+        ]
+      }
+    }
+  ]
+}

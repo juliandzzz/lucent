@@ -1,0 +1,30 @@
+{
+  // Features: Rough Dielectric (I), Iridescence (M), Normal Map (C), Alpha Mask (D), Envmap IBL (K)
+  "render": { "width": 768, "height": 512, "spp": 128, "max_depth": 10, "integrator": "adaptive", "sampler": "halton" },
+  "postprocess": { "denoise": true, "tonemap": "aces", "exposure": -0.2, "bloom": true, "bloom_threshold": 1.4, "bloom_intensity": 0.10 },
+  "camera": { "type": "perspective", "eye": [0.0, 1.5, 4.6], "target": [0.0, 0.65, 0.0], "up": [0.0, 1.0, 0.0], "fov": 36.0 },
+  "textures": {
+    "env_sky":   { "type": "image", "file": "../assets/textures/autumn_field_1k.exr" },
+    "brick_col": { "type": "image", "file": "../assets/textures/brick_wall_basecolor.jpg", "scale": [3.0, 3.0] },
+    "brick_nrm": { "type": "normal", "file": "../assets/textures/brick_wall_normal.jpg", "scale": [3.0, 3.0] },
+    "checker_a": { "type": "checkerboard", "color0": [1.0, 1.0, 1.0], "color1": [0.0, 0.0, 0.0], "scale": [6.0, 6.0] },
+    "duck_tex":  { "type": "image", "file": "../assets/textures/rubber_duck_toy_diff_1k.jpg" }
+  },
+  "environment": { "type": "envmap", "texture": "env_sky", "scale": 1.0 },
+  "materials": {
+    "floor_brick":   { "type": "principled", "albedo": "brick_col", "roughness": 0.65, "metallic": 0.0 },
+    "frosted_glass": { "type": "rough_dielectric", "ior": 1.5, "roughness": 0.14, "albedo": [0.92, 0.97, 1.0] },
+    "soap_bubble":   { "type": "iridescent", "film_thickness_nm": 460.0, "film_ior": 1.38, "ior": 1.5, "metallic": 0.0, "roughness": 0.02, "albedo": [1.0, 1.0, 1.0] },
+    "irid_metal":    { "type": "iridescent", "film_thickness_nm": 380.0, "film_ior": 1.45, "eta": [1.5, 1.2, 1.0], "k": [3.2, 2.8, 2.4], "metallic": 1.0, "roughness": 0.12, "albedo": [0.9, 0.9, 0.95] },
+    "alpha_panel":   { "type": "diffuse", "albedo": [0.85, 0.45, 0.15], "alpha": "checker_a" },
+    "duck_mat":      { "type": "principled", "albedo": "duck_tex", "roughness": 0.35, "metallic": 0.0 }
+  },
+  "objects": [
+    { "type": "rectangle", "material": "floor_brick", "normal_map": "brick_nrm", "normal_strength": 1.0, "transform": { "translate": [0.0, 0.0, 0.0], "rotate_deg": [-90.0, 0.0, 0.0], "scale": [5.0, 5.0, 1.0] } },
+    { "type": "sphere", "material": "frosted_glass", "transform": { "translate": [-1.25, 0.55, 0.2], "scale": 0.55 } },
+    { "type": "sphere", "material": "soap_bubble",   "transform": { "translate": [0.0, 0.62, 0.35],  "scale": 0.58 } },
+    { "type": "sphere", "material": "irid_metal",    "transform": { "translate": [1.25, 0.55, 0.1],  "scale": 0.55 } },
+    { "type": "rectangle", "material": "alpha_panel", "transform": { "translate": [0.0, 0.8, -1.2], "scale": [1.6, 0.8, 1.0] } },
+    { "type": "mesh", "file": "../assets/meshes/rubber_duck_toy_1k.ply", "material": "duck_mat", "transform": { "translate": [-0.55, 0.0, 1.35], "rotate_deg": [-90.0, 35.0, 0.0], "scale": 2.6 } }
+  ]
+}
