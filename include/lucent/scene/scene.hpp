@@ -5,6 +5,7 @@
 #include <lucent/core/image.hpp>
 #include <lucent/core/json.hpp>
 #include <lucent/core/math.hpp>
+#include <lucent/core/postprocess_config.hpp>
 #include <lucent/core/types.hpp>
 #include <lucent/scene/gpu_types.h>
 #include <lucent/scene/render_config.hpp>
@@ -131,23 +132,7 @@ struct CompiledScene {
     uint32_t default_max_depth = 8;
     std::string default_integrator = "adaptive";
     std::string default_sampler = "halton";
-    std::string default_tonemap = "aces";
-    float default_exposure = 0.0f;
-    bool default_denoise = false;
-    float default_denoise_blend = 1.0f;
-    bool default_denoise_split_aovs = true;
-    bool default_denoise_demodulate = false;
-    bool default_denoise_firefly_guard = true;
-    bool default_denoise_rse_adaptive = false;
-    float default_denoise_specular_blend = 1.0f;
-    float default_denoise_caustic_blend = 1.0f;
-    int default_max_memory_mb = 0;
-    float default_input_scale = 0.0f;
-    bool default_bloom = false;
-    float default_bloom_threshold = 1.0f;
-    float default_bloom_intensity = 0.15f;
-    float default_vignette = 0.0f;
-    float default_chromatic_aberration = 0.0f;
+    PostProcessConfig default_postprocess{};
     float default_firefly_clamp = 0.0f;
     uint32_t default_mlt_chains = RenderConfig{}.mlt_chains;
     uint32_t default_mlt_bootstrap = RenderConfig{}.mlt_bootstrap;

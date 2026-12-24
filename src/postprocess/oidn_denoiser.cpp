@@ -216,8 +216,7 @@ Result<Image> denoise(const Image& beauty, const Image* albedo, const Image* nor
         return img && img->width() == width && img->height() == height && img->pixel_count() == count;
     };
     if (count != static_cast<size_t>(width) * height) return std::unexpected("Invalid beauty image size");
-    if (split && (!matches(&split->diffuse) || !matches(&split->transmission) || !matches(&split->specular) ||
-                  !matches(&split->caustic) || !matches(&split->volume) || !matches(&split->emission)))
+    if (split && !std::ranges::all_of(split->split, [&](const Image& img) { return matches(&img); }))
         return std::unexpected("Split AOV dimensions do not match beauty");
     const float blend = clamp01(nonnegative(config.denoise_blend));
     if (blend == 0.0f) {
@@ -283,19 +282,21 @@ Result<Image> denoise(const Image& beauty, const Image* albedo, const Image* nor
         auto first = make_guides(&split->first_albedo, &split->first_normal);
         const float specular = blend * clamp01(nonnegative(config.denoise_specular_blend));
         const float caustic = blend * clamp01(nonnegative(config.denoise_caustic_blend));
+        const float subsurface = blend * clamp01(nonnegative(config.denoise_subsurface_blend));
         const bool demodulate = config.denoise_demodulate && matches(albedo);
         const Pass passes[] = {
-            {split->diffuse, blend, &penetrated, guard, demodulate},
-            {split->transmission, blend, &penetrated},
-            {.source = split->specular, .blend = specular, .guides = &first, .decay = Decay::Detail},
-            {.source = split->caustic, .blend = caustic, .demodulate = demodulate, .decay = Decay::Detail},
-            {split->volume, blend},
+            {split->diffuse(), blend, &penetrated, guard, demodulate},
+            {split->transmission(), blend, &penetrated},
+            {.source = split->specular(), .blend = specular, .guides = &first, .decay = Decay::Detail},
+            {.source = split->caustic(), .blend = caustic, .demodulate = demodulate, .decay = Decay::Detail},
+            {split->subsurface(), subsurface},
+            {split->volume(), blend},
         };
         for (const auto& pass : passes) {
             if (auto ok = add_pass(pass); !ok) return std::unexpected(ok.error());
         }
         for (size_t i = 0; i < count; ++i)
-            result.pixels()[i] = radiance(result.pixels()[i] + radiance(split->emission.pixels()[i]));
+            result.pixels()[i] = radiance(result.pixels()[i] + radiance(split->emission().pixels()[i]));
     } else if (auto ok = add_pass({beauty, blend, &penetrated, guard}); !ok) {
         return std::unexpected(ok.error());
     }

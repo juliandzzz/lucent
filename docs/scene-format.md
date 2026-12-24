@@ -18,7 +18,8 @@ Lucent uses a clean JSONC format (standard JSON plus `//` comments, `/* */` bloc
   "postprocess": {
     "denoise": false, "denoise_blend": 1.0,
     "denoise_split_aovs": true, "denoise_demodulate": false, "denoise_firefly_guard": true,
-    "denoise_specular_blend": 1.0, "denoise_caustic_blend": 1.0, "denoise_rse_adaptive": false,
+    "denoise_specular_blend": 1.0, "denoise_caustic_blend": 1.0, "denoise_subsurface_blend": 1.0,
+    "denoise_rse_adaptive": false,
     "max_memory_mb": 0, "input_scale": 0.0,
     "tonemap": "aces", "exposure": 0.0,
     "bloom": false, "bloom_threshold": 1.0, "bloom_intensity": 0.15
@@ -50,7 +51,7 @@ Set `postprocess.denoise` to `true` or pass `--denoise` to enable OpenImageDenoi
 
 The `adaptive` path tracer records two pairs of albedo and normal guides. First-hit guides describe the surface visible to the camera. The other pair follows specular chains to the first non-specular surface, falling back to the first hit if the chain escapes or terminates. Micrograin albedo blends the grain and substrate by viewing transmittance. The `albedo` and `normals` diagnostic integrators still show the primary surface.
 
-The six raw light passes sum to beauty. Split denoising treats them as follows:
+The seven raw light passes sum to beauty. Split denoising treats them as follows:
 
 | Pass | Filtering |
 | --- | --- |
@@ -58,19 +59,20 @@ The six raw light passes sum to beauty. Split denoising treats them as follows:
 | Caustic | Use the same albedo demodulation but filter color alone, without surface guides or guarding. Includes manifold light, specular light hits after diffuse scattering and the normalized nested BDPT/MMLT residual. |
 | Transmission | For a diffuse receiver behind one to four consecutive transmissive hits, follow smooth glass to the receiver; frosted glass stops the guide at the interface. |
 | Specular | Use first-hit guides for reflections (including brushed metals, metallic principled surfaces and frosted glass) and long glass chains. |
+| Subsurface | Filter random-walk subsurface scattering as color alone, without surface guides, firefly guarding or demodulation. Dielectric coat reflections stay in Specular; subsurface objects seen through smooth glass go to Transmission. |
 | Volume | Filter medium emission and scattering as color alone, without surface guides or demodulation. |
 | Emission | Keep directly visible surface emitters and sky unfiltered. |
 
 The primary hit contributes to the demodulation weight only for diffuse, fabric or principled materials (principled requires `metallic <= 0.5`). Mixed normals fade that weight in as the length of the mean normal rises from `0.65` to `0.92`. Variation in first-hit albedo fades it out as luminance standard deviation rises from `0.08` to `0.25`, even on a flat surface. Both diffuse and caustic passes divide by the interpolation from white to albedo (minimum `0.01` per channel) and multiply by the same value after filtering. Use `--no-denoise-demodulate` to disable both.
 
-`denoise_specular_blend` (`--denoise-specular-blend`, default `1.0`) and `denoise_caustic_blend` (`--denoise-caustic-blend`, default `1.0`) multiply the base strength for their respective passes. Both accept `[0, 1]`.
+`denoise_specular_blend` (`--denoise-specular-blend`, default `1.0`), `denoise_caustic_blend` (`--denoise-caustic-blend`, default `1.0`) and `denoise_subsurface_blend` (`--denoise-subsurface-blend`, default `1.0`) multiply the base strength for their respective passes. All accept `[0, 1]`.
 
-With `denoise_rse_adaptive` enabled (default `false`), relative standard error (RSE) sets a smooth per-pixel filter multiplier. Specular and caustic weights ramp from zero at 3% RSE to full strength at 25%; diffuse, transmission and volume ramp from 0.8% to 6%. RSE uses per-pixel eye luminance with the epoch exposure weights; global splats do not contribute to the variance estimate. Missing, negative or nonfinite RSE leaves the configured weight unchanged, as does `--no-denoise-rse-adaptive`.
+With `denoise_rse_adaptive` enabled (default `false`), relative standard error (RSE) sets a smooth per-pixel filter multiplier. Specular and caustic weights ramp from zero at 3% RSE to full strength at 25%; diffuse, transmission, subsurface and volume ramp from 0.8% to 6%. RSE uses per-pixel eye luminance with the epoch exposure weights; global splats do not contribute to the variance estimate. Missing, negative or nonfinite RSE leaves the configured weight unchanged, as does `--no-denoise-rse-adaptive`.
 
 - `--no-denoise-firefly-guard` disables `denoise_firefly_guard`, independently of the render-time `firefly_clamp`.
 - `max_memory_mb` (`--max-memory-mb`) is a non-negative integer OIDN memory budget in MB; `0` uses the library default. `input_scale` (`--input-scale`) is a non-negative HDR scale; `0` follows the configured exposure (clamped to ±12 EV) and leaves OIDN on automatic scaling at 0 EV.
 
-`--save-aovs <prefix>` writes raw `<prefix>_albedo.exr` and `<prefix>_normal.exr` before postprocessing. With split output it also writes `_first_albedo.exr`, `_first_normal.exr`, `_diffuse.exr`, `_caustic.exr`, `_transmission.exr`, `_specular.exr`, `_volume.exr`, `_emission.exr` and, when available, `_rse.exr` (RSE in the red channel), all with the same prefix.
+`--save-aovs <prefix>` writes raw `<prefix>_albedo.exr` and `<prefix>_normal.exr` before postprocessing. With split output it also writes `_first_albedo.exr`, `_first_normal.exr`, `_diffuse.exr`, `_caustic.exr`, `_transmission.exr`, `_specular.exr`, `_subsurface.exr`, `_volume.exr`, `_emission.exr` and, when available, `_rse.exr` (RSE in the red channel), all with the same prefix.
 
 ## Integrators
 

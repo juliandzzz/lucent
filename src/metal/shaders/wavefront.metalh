@@ -63,28 +63,7 @@ DenoisingGuide eval_denoising_guide(thread const Surface& b, thread const Hit& h
 }
 
 // Keep the incoming prefix until emitter hits have been recorded, then classify the next edge.
-void record_lighting(device WfGuide& g, float3 c) {
-    switch (g.path) {
-    case LU_AOV_VOLUME:
-        g.volume += c;
-        break;
-    case LU_AOV_CAMERA:
-        g.emission += c;
-        break;
-    case LU_AOV_DIFFUSE:
-        g.diffuse += c;
-        break;
-    case LU_AOV_CAUSTIC:
-        g.caustic += c;
-        break;
-    case LU_AOV_TRANSMISSION:
-        g.transmission += c;
-        break;
-    default:
-        g.specular += c;
-        break;
-    }
-}
+void record_lighting(device WfGuide& g, float3 c) { g.passes[lu_aov_pass(g.path)] += c; }
 
 void record_guide(device WfGuide& g, thread const Surface& b, thread const Hit& h, float3 wo, Bounce event, float pdf) {
     bool transmitted = event == Bounce::Transmit, delta = event != Bounce::Dead && pdf == 0;
@@ -517,7 +496,7 @@ kernel void wf_intersect(constant Scene& s [[buffer(0)]], World world [[buffer(1
         float3 splat =
             splat_p04(s, world, functions, p, uint2(pixel % p.width, pixel / p.width), p.sample_offset, ray.time);
         slots[ray.slot].radiance += splat;
-        if (p.output_aovs) guides[ray.slot].caustic += splat;
+        if (p.output_aovs) guides[ray.slot].passes[LU_AOV_PASS_CAUSTIC] += splat;
     }
     if (!kHasMedia) {
         Random rng = {};
@@ -565,7 +544,7 @@ kernel void wf_intersect(constant Scene& s [[buffer(0)]], World world [[buffer(1
     if (peak(radiance) > 0) {
         float3 emitted = radiance * hwss_mul(state.lambda_nm, float4(state.spec_w), float4(state.spec_pdf));
         slots[slot].radiance += emitted;
-        if (p.output_aovs) guides[slot].volume += emitted;
+        if (p.output_aovs) guides[slot].passes[LU_AOV_PASS_VOLUME] += emitted;
     }
     if (status == Boundary::Dead) return;
     if (scatter_t < far_t) {
@@ -868,8 +847,8 @@ kernel void wf_shade(constant Scene& s [[buffer(0)]], constant GpuRenderParams& 
             slots[target] = WfSlot{packed_float3(0), slots[slot].pixel};
             if (p.output_aovs) {
                 WfGuide g = guides[slot];
-                g.diffuse = g.caustic = g.transmission = packed_float3(0);
-                g.specular = g.volume = g.emission = packed_float3(0);
+                for (uint k = 0; k < LU_AOV_PASS_COUNT; ++k)
+                    g.passes[k] = packed_float3(0);
                 guides[target] = g;
             }
             if (kHasTransmissiveShadow && chain) refract_anchors[target] = refract_anchors[slot];
@@ -880,6 +859,8 @@ kernel void wf_shade(constant Scene& s [[buffer(0)]], constant GpuRenderParams& 
         Bounce event = scatter_surface(bsdf, h, r, basis, stream, depth + 1, throughput, sample_pdf, child.eta_scale,
                                        child.lambda_nm, w, pdf, wi, proposal, fork ? &weight : nullptr);
         if (fork) forks[slot].weight[j] = weight;
+        if (kHasSSS && event == Bounce::Inward && p.output_aovs)
+            guides[target].sss_path = lu_aov_subsurface(guides[target].path);
         if (p.output_aovs) record_guide(guides[target], bsdf, h, -r.d, event, sample_pdf);
         if (event == Bounce::Dead) continue;
         child.spec_w = packed_float4(w);
@@ -969,14 +950,14 @@ kernel void wf_vol_shade(constant Scene& s [[buffer(0)]], constant GpuRenderPara
 }
 
 kernel void wf_sss_step(constant Scene& s [[buffer(0)]], World world [[buffer(1)]], Table functions [[buffer(2)]],
-                        constant GpuRenderParams& p [[buffer(3)]], device WfState* states [[buffer(9)]],
-                        device WfRay* next [[buffer(11)]], device WfShadowRay* shadows [[buffer(13)]],
-                        device const WfSssWork* walks [[buffer(14)]], device WfSssWork* remaining [[buffer(15)]],
-                        device Counter* queues [[buffer(16)]], constant uint& depth [[buffer(19)]],
-                        constant uint2& sss_args [[buffer(20)]], device WfVolState* vol_states [[buffer(21)]],
-                        device uint* shadow_media [[buffer(23)]], device WfShadowMeta* shadow_meta [[buffer(29)]],
-                        device WfLightQ* light_q [[buffer(27)]], device WfFacetWork* facet_work [[buffer(30)]],
-                        uint i [[thread_position_in_grid]]) {
+                        constant GpuRenderParams& p [[buffer(3)]], device WfGuide* guides [[buffer(7)]],
+                        device WfState* states [[buffer(9)]], device WfRay* next [[buffer(11)]],
+                        device WfShadowRay* shadows [[buffer(13)]], device const WfSssWork* walks [[buffer(14)]],
+                        device WfSssWork* remaining [[buffer(15)]], device Counter* queues [[buffer(16)]],
+                        constant uint& depth [[buffer(19)]], constant uint2& sss_args [[buffer(20)]],
+                        device WfVolState* vol_states [[buffer(21)]], device uint* shadow_media [[buffer(23)]],
+                        device WfShadowMeta* shadow_meta [[buffer(29)]], device WfLightQ* light_q [[buffer(27)]],
+                        device WfFacetWork* facet_work [[buffer(30)]], uint i [[thread_position_in_grid]]) {
     if (i >= queues[Walk].count) return;
     WfSssWork walk = walks[i];
     uint slot = walk.ray.slot;
@@ -989,6 +970,7 @@ kernel void wf_sss_step(constant Scene& s [[buffer(0)]], World world [[buffer(1)
     WalkMedium medium = {walk.sigma_t, walk.alpha, walk.g};
     WalkResult result = subsurface_walk(s, world, functions, r, h, medium, rng, beta, sss_args.x != 0, sss_args.y);
     if (result == WalkResult::Exit) {
+        if (p.output_aovs) guides[slot].path = guides[slot].sss_path;
         uint ext_med = kHasMedia ? on_side(p, s.instances[h.id], h.ng, h.ng) : LU_INVALID_INDEX;
         if (p.num_lights) {
             WfLightQ next_q = {};
@@ -1479,7 +1461,7 @@ kernel void wf_facet_beams(constant Scene& s [[buffer(0)]], World world [[buffer
                                 float4(w.spec_pdf), is_sss_exit, bsdf, basis, rng, w.candidates, lane, lanes);
     if (!lane && peak(c) > 0.0f && finite_rgb(c)) {
         slots[slot].radiance += float3(w.beta) * c;
-        if (p.output_aovs) guides[slot].caustic += float3(w.beta) * c;
+        if (p.output_aovs) guides[slot].passes[LU_AOV_PASS_CAUSTIC] += float3(w.beta) * c;
     }
 }
 
@@ -1506,7 +1488,7 @@ kernel void wf_manifold_replay(constant Scene& s [[buffer(0)]], World world [[bu
                                         float3(rw.hit_pos), float3(rw.hit_normal), float3(rw.ray_dir), rw.p_y,
                                         is_infinite, is_area, rw.time, rw.lambda_nm, chain_len, rng);
     slots[rw.slot].radiance += float3(rw.contrib) * w_c;
-    if (p.output_aovs) guides[rw.slot].caustic += float3(rw.contrib) * w_c;
+    if (p.output_aovs) guides[rw.slot].passes[LU_AOV_PASS_CAUSTIC] += float3(rw.contrib) * w_c;
 }
 
 kernel void wf_accumulate(constant GpuRenderParams& p [[buffer(3)]], device float4* beauty [[buffer(4)]],
@@ -1537,8 +1519,8 @@ kernel void wf_accumulate(constant GpuRenderParams& p [[buffer(3)]], device floa
         if (!p.sample_offset && p.adaptive_epoch == LU_ADAPTIVE_REFINEMENT) {
             passes.first_albedo = split[slot.pixel].first_albedo;
             passes.first_normal = split[slot.pixel].first_normal;
-            passes.diffuse.w = split[slot.pixel].diffuse.w;
-            passes.emission.w = split[slot.pixel].emission.w;
+            passes.passes[LU_AOV_PASS_DIFFUSE].w = split[slot.pixel].passes[LU_AOV_PASS_DIFFUSE].w;
+            passes.passes[LU_AOV_PASS_EMISSION].w = split[slot.pixel].passes[LU_AOV_PASS_EMISSION].w;
         }
         if (g.flags & 2u) {
             albedo[slot.pixel] += float4(float3(g.albedo), 1);
@@ -1546,28 +1528,21 @@ kernel void wf_accumulate(constant GpuRenderParams& p [[buffer(3)]], device floa
             passes.first_albedo += float4(float3(g.first_albedo), 1);
             passes.first_normal += float4(float3(g.first_normal), g.demod_weight);
             float y_a = luma(float3(g.first_albedo));
-            passes.diffuse.w += y_a;
-            passes.emission.w += sq(y_a);
+            passes.passes[LU_AOV_PASS_DIFFUSE].w += y_a;
+            passes.passes[LU_AOV_PASS_EMISSION].w += sq(y_a);
         }
         if (finite_rgb(rad)) {
             if (fork.guide) {
                 g = guides[i];
                 for (uint j = 0; j < 2; ++j) {
                     WfGuide child = guides[lu_child_slot(i, p.fork_stride, j)];
-                    g.diffuse += float3(child.diffuse) * fork.weight[j];
-                    g.caustic += float3(child.caustic) * fork.weight[j];
-                    g.transmission += float3(child.transmission) * fork.weight[j];
-                    g.specular += float3(child.specular) * fork.weight[j];
-                    g.volume += float3(child.volume) * fork.weight[j];
-                    g.emission += float3(child.emission) * fork.weight[j];
+                    for (uint k = 0; k < LU_AOV_PASS_COUNT; ++k)
+                        g.passes[k] += float3(child.passes[k]) * fork.weight[j];
                 }
             }
-            passes.diffuse.xyz += float3(g.diffuse) * scale;
-            passes.caustic.xyz += (float3(g.caustic) + manifold) * scale;
-            passes.transmission.xyz += float3(g.transmission) * scale;
-            passes.specular.xyz += float3(g.specular) * scale;
-            passes.volume.xyz += float3(g.volume) * scale;
-            passes.emission.xyz += float3(g.emission) * scale;
+            for (uint k = 0; k < LU_AOV_PASS_COUNT; ++k)
+                passes.passes[k].xyz += float3(g.passes[k]) * scale;
+            passes.passes[LU_AOV_PASS_CAUSTIC].xyz += manifold * scale;
         }
         split[slot.pixel] = passes;
     }

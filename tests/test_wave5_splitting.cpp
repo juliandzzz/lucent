@@ -95,8 +95,8 @@ TEST_CASE("Primary glass splits at the incident Fresnel gate and updates Welford
     test::check_split_energy(film);
     CHECK(stats.total_samples == 16 * (8 + 2));
     CHECK(film.rse.at(0, 0).r < 1e-5);
-    CHECK(film.specular.at(0, 0).r == Approx(truth).margin(2e-6));
-    CHECK(film.transmission.at(0, 0).is_black());
+    CHECK(film.specular().at(0, 0).r == Approx(truth).margin(2e-6));
+    CHECK(film.transmission().at(0, 0).is_black());
 }
 
 TEST_CASE("An indirect off-axis lamp behind a mirror isolates the mist tail", "[wave5-split]") {
@@ -217,8 +217,8 @@ TEST_CASE("Unclamped sphere and mist furnace conserve six-pass energy", "[wave5-
     const auto scene = test::denoising_scene();
     const auto film = render_cpu(AccelScene(scene), raw(128, 8));
     test::check_split_energy(film);
-    CHECK(film.transmission.at(7, 7).r > 0);
-    CHECK(film.specular.at(7, 7).r > 0);
+    CHECK(film.transmission().at(7, 7).r > 0);
+    CHECK(film.specular().at(7, 7).r > 0);
 }
 
 TEST_CASE("One fork precommits glass or film and has disjoint bounded slots", "[wave5-split]") {

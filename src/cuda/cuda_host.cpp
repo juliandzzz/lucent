@@ -584,12 +584,8 @@ Result<AovBuffers> render_cuda(const CompiledScene& s, const RenderConfig& cfg, 
             auto& pixel = target.pixels()[i];
             pixel = pixel * previous_share + (from_gpu_color(sum) / float(samples)) * (1 - previous_share);
         };
-        store(result.diffuse, passes.diffuse);
-        store(result.caustic, passes.caustic);
-        store(result.transmission, passes.transmission);
-        store(result.specular, passes.specular);
-        store(result.volume, passes.volume);
-        store(result.emission, passes.emission);
+        for (size_t k = 0; k < LU_AOV_PASS_COUNT; ++k)
+            store(result.split[k], passes.passes[k]);
     };
 
     if (adaptive) {
@@ -643,7 +639,8 @@ Result<AovBuffers> render_cuda(const CompiledScene& s, const RenderConfig& cfg, 
             const auto& passes = split[i];
             result.resolve_guides(i, passes.first_albedo.w, from_gpu_color(albedo_raw[i]),
                                   from_gpu_color(normal_raw[i]), from_gpu_color(passes.first_albedo),
-                                  from_gpu_color(passes.first_normal), {passes.diffuse.w, passes.emission.w},
+                                  from_gpu_color(passes.first_normal),
+                                  {passes.passes[LU_AOV_PASS_DIFFUSE].w, passes.passes[LU_AOV_PASS_EMISSION].w},
                                   passes.first_normal.w / n);
             result.rse.pixels()[i] = Color3f(epochs.luminance_rse(states[i], beauty.luminance()));
         }

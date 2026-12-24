@@ -23,16 +23,13 @@ float sample_medium_segment(const CompiledScene&, uint32_t, const Ray&, float, S
 namespace {
 
 struct Lighting {
-    Color3f beauty, diffuse, caustic, transmission, specular, volume, emission;
+    Color3f beauty;
+    std::array<Color3f, LU_AOV_PASS_COUNT> passes{};
 
     void add(const Lighting& c, float weight) {
         beauty += c.beauty * weight;
-        diffuse += c.diffuse * weight;
-        caustic += c.caustic * weight;
-        transmission += c.transmission * weight;
-        specular += c.specular * weight;
-        volume += c.volume * weight;
-        emission += c.emission * weight;
+        for (size_t k = 0; k < LU_AOV_PASS_COUNT; ++k)
+            passes[k] += c.passes[k] * weight;
     }
 };
 
@@ -46,28 +43,7 @@ struct Pixel : PixelSum {
     bool has_aov = false;
     float spectral_response = 0;
 
-    void record(Color3f c, GpuAovPath path) {
-        switch (path) {
-        case LU_AOV_CAMERA:
-            emission += c;
-            break;
-        case LU_AOV_VOLUME:
-            volume += c;
-            break;
-        case LU_AOV_DIFFUSE:
-            diffuse += c;
-            break;
-        case LU_AOV_CAUSTIC:
-            caustic += c;
-            break;
-        case LU_AOV_TRANSMISSION:
-            transmission += c;
-            break;
-        default:
-            specular += c;
-            break;
-        }
-    }
+    void record(Color3f c, GpuAovPath path) { passes[lu_aov_pass(path)] += c; }
 };
 
 uint32_t medium_on_side(const CompiledScene& scene, const SurfaceHit& hit, Vec3f direction) noexcept {
@@ -631,7 +607,7 @@ void EyePath::trace(const AccelScene& accel, const RenderConfig& config, Sampler
             result.beauty += throughput * (light.manifold + light.straight) * eye_weight;
             if (split) {
                 result.record(throughput * light.straight * eye_weight, route);
-                result.caustic += throughput * light.manifold * eye_weight;
+                result.passes[LU_AOV_PASS_CAUSTIC] += throughput * light.manifold * eye_weight;
             }
             has_next_light_q = true;
             if (scene.has_facet_beams && vertex != Vertex::Volume)
@@ -674,6 +650,7 @@ void EyePath::trace(const AccelScene& accel, const RenderConfig& config, Sampler
                     bs =
                         sample_bsdf(scene, hit, wo_l, u, choice, TransportMode::Radiance, ray.wavelength_nm, roughness);
                 }
+                const GpuAovPath prev_path = path;
                 if (split) path = lu_aov_scatter(path, glossy || bs.is_delta, bs.is_transmission);
                 if (guide_pending) record_guide(bs);
                 if (!bs.is_valid()) return false;
@@ -706,6 +683,7 @@ void EyePath::trace(const AccelScene& accel, const RenderConfig& config, Sampler
                     const auto exit = detail::subsurface_walk(accel, rng, hit.instance_idx, walk_medium(scene, hit),
                                                               inward, throughput);
                     if (!exit.valid()) return false;
+                    if (split) path = lu_aov_subsurface(prev_path);
                     point = exit.position;
                     if (volumes) medium = medium_on_side(scene, exit, exit.geom_normal);
                     if (!scene.lights.empty()) illuminate(exit, Vertex::SubsurfaceExit, path);
@@ -842,7 +820,7 @@ uint64_t render_tiles(const AccelScene& accel, const RenderConfig& config, AovBu
             if (p04) {
                 const auto splat = mnee::splat_p04(accel, x, y, primary.ray.time, lens, sampler);
                 sample.beauty += splat;
-                sample.caustic += splat;
+                sample.passes[LU_AOV_PASS_CAUSTIC] += splat;
             }
             float scale = 1;
             if (config.firefly_clamp > 0) {
@@ -858,12 +836,8 @@ uint64_t render_tiles(const AccelScene& accel, const RenderConfig& config, AovBu
             if (sample.beauty.is_finite()) {
                 sum.beauty += sample.beauty;
                 if (split) {
-                    sum.diffuse += sample.diffuse * scale;
-                    sum.caustic += sample.caustic * scale;
-                    sum.transmission += sample.transmission * scale;
-                    sum.specular += sample.specular * scale;
-                    sum.volume += sample.volume * scale;
-                    sum.emission += sample.emission * scale;
+                    for (size_t k = 0; k < LU_AOV_PASS_COUNT; ++k)
+                        sum.passes[k] += sample.passes[k] * scale;
                 }
                 if (Adaptive || split) luminance = sample.beauty.luminance();
             }
@@ -898,12 +872,8 @@ uint64_t render_tiles(const AccelScene& accel, const RenderConfig& config, AovBu
         };
         store(film.beauty, sum.beauty);
         if (split) {
-            store(film.diffuse, sum.diffuse);
-            store(film.caustic, sum.caustic);
-            store(film.transmission, sum.transmission);
-            store(film.specular, sum.specular);
-            store(film.volume, sum.volume);
-            store(film.emission, sum.emission);
+            for (size_t k = 0; k < LU_AOV_PASS_COUNT; ++k)
+                store(film.split[k], sum.passes[k]);
         }
     };
     auto resolve_guides = [&](size_t i, const Accumulator& sum, const GpuAdaptiveState& state) {

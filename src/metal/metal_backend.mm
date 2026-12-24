@@ -1699,7 +1699,8 @@ Result<void> encode_wave(Queue queue, id<MTLCommandBuffer> command, TileQueue& p
                 });
             }
         };
-        // Do not mix entry and SSS exit shadows for the same slot.
+        // Entry NEE shadows must drain while guides[slot].path still classifies the coat hit,
+        // before wf_sss_step switches guides[slot].path = guides[slot].sss_path for exit NEE.
         drain();
         if (q.walks[0]) {
             // Four indirect compaction passes drain all walks on GPU with zero host sync.
@@ -2287,12 +2288,8 @@ Result<AovBuffers> dispatch(Device device, const CompiledScene& s, const RenderC
             auto& pixel = target.pixels()[i];
             pixel = pixel * previous_share + (from_gpu_color(sum) / float(samples)) * (1 - previous_share);
         };
-        store(result.diffuse, passes.diffuse);
-        store(result.caustic, passes.caustic);
-        store(result.transmission, passes.transmission);
-        store(result.specular, passes.specular);
-        store(result.volume, passes.volume);
-        store(result.emission, passes.emission);
+        for (size_t k = 0; k < LU_AOV_PASS_COUNT; ++k)
+            store(result.split[k], passes.passes[k]);
     };
     const auto* beauty_raw = static_cast<const lu_float4*>(output[0].contents);
     if (unified) {
@@ -2466,7 +2463,8 @@ Result<AovBuffers> dispatch(Device device, const CompiledScene& s, const RenderC
                 const auto& passes = static_cast<const GpuSplitAov*>(split.contents)[i];
                 result.resolve_guides(i, passes.first_albedo.w, from_gpu_color(albedo_raw[i]),
                                       from_gpu_color(normal_raw[i]), from_gpu_color(passes.first_albedo),
-                                      from_gpu_color(passes.first_normal), {passes.diffuse.w, passes.emission.w},
+                                      from_gpu_color(passes.first_normal),
+                                      {passes.passes[LU_AOV_PASS_DIFFUSE].w, passes.passes[LU_AOV_PASS_EMISSION].w},
                                       passes.first_normal.w / n);
                 result.rse.pixels()[i] = Color3f(epochs.luminance_rse(states[i], beauty.luminance()));
             }
@@ -2494,7 +2492,7 @@ Result<AovBuffers> dispatch(Device device, const CompiledScene& s, const RenderC
             for (size_t i = 0; i < count; ++i) {
                 const auto residual = from_gpu_color(beauty_raw[i]);
                 result.beauty.pixels()[i] += residual;
-                if (result.has_split_aovs()) result.caustic.pixels()[i] += residual;
+                if (result.has_split_aovs()) result.caustic().pixels()[i] += residual;
             }
         }
         if (stats) {

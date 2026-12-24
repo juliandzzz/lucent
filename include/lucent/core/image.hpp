@@ -1,9 +1,12 @@
 #pragma once
 
+#include <lucent/core/aov_pass.h>
 #include <lucent/core/color.hpp>
 #include <lucent/core/math.hpp>
 #include <lucent/core/types.hpp>
 
+#include <algorithm>
+#include <array>
 #include <filesystem>
 #include <vector>
 
@@ -46,9 +49,26 @@ struct AovBuffers {
     Image beauty;
     Image albedo, normal;             // First rough surface along the sampled specular chain.
     Image first_albedo, first_normal; // Camera-facing surface, even for mirrors and glass.
-    Image diffuse, caustic, transmission, specular, volume, emission;
+    std::array<Image, LU_AOV_PASS_COUNT> split;
     Image rse; // Eye-sample luminance relative standard error; negative if unavailable.
     std::vector<float> demod_weight;
+
+    [[nodiscard]] Image& pass(GpuAovPass p) noexcept { return split[p]; }
+    [[nodiscard]] const Image& pass(GpuAovPass p) const noexcept { return split[p]; }
+    [[nodiscard]] Image& diffuse() noexcept { return split[LU_AOV_PASS_DIFFUSE]; }
+    [[nodiscard]] const Image& diffuse() const noexcept { return split[LU_AOV_PASS_DIFFUSE]; }
+    [[nodiscard]] Image& caustic() noexcept { return split[LU_AOV_PASS_CAUSTIC]; }
+    [[nodiscard]] const Image& caustic() const noexcept { return split[LU_AOV_PASS_CAUSTIC]; }
+    [[nodiscard]] Image& transmission() noexcept { return split[LU_AOV_PASS_TRANSMISSION]; }
+    [[nodiscard]] const Image& transmission() const noexcept { return split[LU_AOV_PASS_TRANSMISSION]; }
+    [[nodiscard]] Image& specular() noexcept { return split[LU_AOV_PASS_SPECULAR]; }
+    [[nodiscard]] const Image& specular() const noexcept { return split[LU_AOV_PASS_SPECULAR]; }
+    [[nodiscard]] Image& subsurface() noexcept { return split[LU_AOV_PASS_SUBSURFACE]; }
+    [[nodiscard]] const Image& subsurface() const noexcept { return split[LU_AOV_PASS_SUBSURFACE]; }
+    [[nodiscard]] Image& volume() noexcept { return split[LU_AOV_PASS_VOLUME]; }
+    [[nodiscard]] const Image& volume() const noexcept { return split[LU_AOV_PASS_VOLUME]; }
+    [[nodiscard]] Image& emission() noexcept { return split[LU_AOV_PASS_EMISSION]; }
+    [[nodiscard]] const Image& emission() const noexcept { return split[LU_AOV_PASS_EMISSION]; }
 
     AovBuffers() = default;
     AovBuffers(uint32_t w, uint32_t h, bool with_aux = true, bool with_split = false) : beauty(w, h) {
@@ -60,12 +80,8 @@ struct AovBuffers {
         first_normal = Image(w, h);
         rse = Image(w, h, Color3f(-1));
         demod_weight.assign(beauty.pixel_count(), 1.0f);
-        diffuse = Image(w, h);
-        caustic = Image(w, h);
-        transmission = Image(w, h);
-        specular = Image(w, h);
-        volume = Image(w, h);
-        emission = Image(w, h);
+        for (auto& img : split)
+            img = Image(w, h);
     }
 
     // Resolve coherence before unit normalization erases the angular spread of a mixed pixel.
@@ -92,16 +108,14 @@ struct AovBuffers {
     }
 
     [[nodiscard]] bool has_split_aovs() const noexcept {
-        auto matches = [&](const Image& image) {
+        return !beauty.empty() && std::ranges::all_of(split, [&](const Image& image) {
             return image.width() == beauty.width() && image.height() == beauty.height();
-        };
-        return !beauty.empty() && matches(diffuse) && matches(caustic) && matches(transmission) && matches(specular) &&
-               matches(volume) && matches(emission);
+        });
     }
 
     [[nodiscard]] float hard_share(size_t i) const noexcept {
         if (!has_split_aovs()) return 0;
-        const auto hard = specular.pixels()[i] + caustic.pixels()[i] + transmission.pixels()[i];
+        const auto hard = specular().pixels()[i] + caustic().pixels()[i] + transmission().pixels()[i];
         return clamp01(hard.luminance() / std::max(1e-4f, beauty.pixels()[i].luminance()));
     }
 };

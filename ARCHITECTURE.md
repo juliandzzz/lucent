@@ -46,7 +46,7 @@ lucent/
 | Fast ray intersection | 32-byte SAH BVH2 (CPU & CUDA), Apple `MTLAccelerationStructure` (Metal), SDF sphere tracing, cubic Bézier hair | `lucent_accel`, `lucent_metal`, `lucent_cuda` |
 | Apple Metal GPU execution | `pathtracer.metal` wavefront queues with fast/safe math modes, offline `.metallib` precompilation, and `MTLBinaryArchive` disk caching | `lucent_metal` |
 | NVIDIA CUDA GPU execution | Wavefront megakernel stages with packed BVH2 traversal, single-stream host driver, and CUDA OIDN handoff | `lucent_cuda` |
-| Split-AOV denoising & film post-processing | Six additive light-path passes + luminance RSE; OIDN with penetrated/first-hit/color-only guides per pass; bloom, lens FX, ACES/AgX tonemapping | `lucent_render`, `lucent_metal`, `lucent_cuda`, `lucent_postprocess` |
+| Split-AOV denoising & film post-processing | Seven additive light-path passes (`diffuse`, `caustic`, `transmission`, `specular`, `subsurface`, `volume`, `emission`) + luminance RSE; OIDN with penetrated/first-hit/color-only guides per pass; bloom, lens FX, ACES/AgX tonemapping | `lucent_render`, `lucent_metal`, `lucent_cuda`, `lucent_postprocess` |
 
 ## 4. Verification Posture
 

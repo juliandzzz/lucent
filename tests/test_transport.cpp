@@ -2,6 +2,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <lucent/metal/metal_backend.hpp>
+#include <lucent/cuda/cuda_backend.hpp>
 #include <lucent/render/camera.hpp>
 #include <lucent/render/integrator.hpp>
 #include <lucent/scene/m06.h>
@@ -61,6 +62,24 @@ TEST_CASE("Only four uninterrupted glass crossings can lead to transmission", "[
     path = lu_aov_scatter(path, true, true);
     CHECK(path == LU_AOV_SPECULAR);
     CHECK(lu_aov_scatter(path, false, false) == LU_AOV_SPECULAR);
+}
+
+TEST_CASE("Subsurface path classification isolates camera-visible walks from coats and reflections",
+          "[transport][aov]") {
+    CHECK(lu_aov_glossy(MAT_SUBSURFACE, 0.02f, false, 0.0f));
+    CHECK(lu_aov_glossy(MAT_SUBSURFACE, 0.5f, false, 0.0f));
+    CHECK(lu_aov_subsurface(LU_AOV_CAMERA) == LU_AOV_SUBSURFACE);
+    CHECK(lu_aov_subsurface(LU_AOV_GLASS_ONE) == LU_AOV_TRANSMISSION);
+    CHECK(lu_aov_subsurface(LU_AOV_GLASS_FOUR) == LU_AOV_TRANSMISSION);
+    CHECK(lu_aov_subsurface(LU_AOV_SPECULAR) == LU_AOV_SPECULAR);
+    CHECK(lu_aov_subsurface(LU_AOV_TRANSMISSION) == LU_AOV_TRANSMISSION);
+    CHECK(lu_aov_subsurface(LU_AOV_DIFFUSE) == LU_AOV_DIFFUSE);
+    CHECK(lu_aov_subsurface(LU_AOV_CAUSTIC) == LU_AOV_DIFFUSE);
+    CHECK(lu_aov_subsurface(LU_AOV_SUBSURFACE) == LU_AOV_SUBSURFACE);
+    CHECK(lu_aov_subsurface(LU_AOV_VOLUME) == LU_AOV_VOLUME);
+    CHECK(lu_aov_scatter(LU_AOV_SUBSURFACE, false, false) == LU_AOV_SUBSURFACE);
+    CHECK(lu_aov_scatter(LU_AOV_SUBSURFACE, true, false) == LU_AOV_SUBSURFACE);
+    CHECK(lu_aov_scatter(LU_AOV_SUBSURFACE, true, true) == LU_AOV_SUBSURFACE);
 }
 
 TEST_CASE("Guide chains distinguish smooth transmission from rough or diffuse scattering", "[transport][aov]") {
@@ -154,10 +173,10 @@ TEST_CASE("CPU hybrid does not reroute a production miss", "[transport][hybrid][
 TEST_CASE("Only hard light passes increase the refinement target", "[transport][adaptive][aov]") {
     AovBuffers film(1, 1, true, true);
     film.beauty.at(0, 0) = Color3f(2);
-    film.diffuse.at(0, 0) = film.volume.at(0, 0) = film.emission.at(0, 0) = Color3f(0.5f);
-    film.specular.at(0, 0) = Color3f(0.2f);
-    film.transmission.at(0, 0) = Color3f(0.2f);
-    film.caustic.at(0, 0) = Color3f(0.1f);
+    film.diffuse().at(0, 0) = film.volume().at(0, 0) = film.emission().at(0, 0) = Color3f(0.5f);
+    film.specular().at(0, 0) = Color3f(0.2f);
+    film.transmission().at(0, 0) = Color3f(0.2f);
+    film.caustic().at(0, 0) = Color3f(0.1f);
     CHECK(film.hard_share(0) == Approx(0.25f));
 }
 
@@ -1006,7 +1025,7 @@ TEST_CASE("Nested splats are independent of adaptive eye counts", "[transport][u
         const auto delta = image.beauty.pixels()[i] - eye.beauty.pixels()[i];
         residual += delta.luminance();
         for (size_t k = 0; k < 3; ++k)
-            REQUIRE(image.caustic.pixels()[i][k] == Approx(eye.caustic.pixels()[i][k] + delta[k]).margin(1e-5f));
+            REQUIRE(image.caustic().pixels()[i][k] == Approx(eye.caustic().pixels()[i][k] + delta[k]).margin(1e-5f));
     }
     REQUIRE(residual > 0);
     const auto y = mean_rgb(image).luminance();
@@ -2252,8 +2271,8 @@ void check_p04_fold(AovBuffers (*render)(const CompiledScene&, const RenderConfi
     const auto dual = render(*scene, cfg, nullptr);
     check_split_energy(dual);
     for (size_t i = 0; i < dual.beauty.pixel_count(); ++i) {
-        CHECK(dual.caustic.pixels()[i].r == Approx(dual.beauty.pixels()[i].r).margin(1e-5f));
-        CHECK(dual.diffuse.pixels()[i].is_black());
+        CHECK(dual.caustic().pixels()[i].r == Approx(dual.beauty.pixels()[i].r).margin(1e-5f));
+        CHECK(dual.diffuse().pixels()[i].is_black());
     }
     const auto [mean, var] = stats(dual);
     CAPTURE(base, base_var, mean, var, base_var / var, expected);
@@ -2696,3 +2715,15 @@ TEST_CASE("Metal wave_optics cloche matches CPU under an aligned physical_sky su
 TEST_CASE("CPU splits radiance and follows glass for denoising guides", "[transport][aov]") {
     lucent::test::check_denoising_aovs(render_witness);
 }
+
+#if LUCENT_WITH_CUDA
+TEST_CASE("CUDA wavefront splits radiance and follows glass for denoising guides", "[cuda][wavefront][aov]") {
+    if (!is_cuda_available()) SKIP("CUDA unavailable");
+    auto render_cuda_witness = [](const CompiledScene& scene, const RenderConfig& cfg, AdaptiveStats* stats) {
+        auto result = render_cuda(scene, cfg, stats);
+        if (!result) FAIL(result.error());
+        return std::move(*result);
+    };
+    lucent::test::check_denoising_aovs(render_cuda_witness);
+}
+#endif

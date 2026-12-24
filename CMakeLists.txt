@@ -221,7 +221,7 @@ if(APPLE AND LUCENT_ENABLE_METAL)
                     DEPENDS ${shader_sources} include/lucent/scene/gpu_types.h include/lucent/scene/m06.h
                         include/lucent/scene/wave_optics.h include/lucent/scene/hwss.h
                         include/lucent/scene/vis_cache.h
-                        include/lucent/core/sobol.h
+                        include/lucent/core/aov_pass.h include/lucent/core/sobol.h
                     VERBATIM
                 )
                 list(APPEND metal_libraries "${variant}.metallib")

@@ -192,8 +192,8 @@ TEST_CASE("Split OIDN retains one-pixel albedo contrast better than beauty filte
             const Color3f a((x + y) % 2 ? 0.9f : 0.1f);
             aovs.albedo.at(x, y) = a;
             aovs.normal.at(x, y) = {0.0f, 0.0f, 1.0f};
-            aovs.diffuse.at(x, y) = a * (0.8f + 0.4f * rng.next_float());
-            aovs.beauty.at(x, y) = aovs.diffuse.at(x, y);
+            aovs.diffuse().at(x, y) = a * (0.8f + 0.4f * rng.next_float());
+            aovs.beauty.at(x, y) = aovs.diffuse().at(x, y);
         }
     }
     PostProcessConfig config;
@@ -223,8 +223,8 @@ TEST_CASE("Split OIDN retains one-pixel albedo contrast better than beauty filte
     REQUIRE(contrast(*split) > 0.6);
     REQUIRE(contrast(*split) > contrast(*naive) + 0.1);
 
-    aovs.caustic = aovs.diffuse;
-    aovs.diffuse.fill(Color3f::black());
+    aovs.caustic() = aovs.diffuse();
+    aovs.diffuse().fill(Color3f::black());
     config.denoise_caustic_blend = 1;
     const auto textured = denoise_oidn_pipeline(aovs, config);
     REQUIRE(textured);
@@ -238,15 +238,15 @@ TEST_CASE("Split OIDN retains one-pixel albedo contrast better than beauty filte
 TEST_CASE("Split OIDN preserves isolated HDR emission exactly", "[postprocess][oidn]") {
     if (!is_oidn_available()) SKIP("OpenImageDenoise disabled");
     AovBuffers aovs(32, 32, true, true);
-    aovs.emission.at(16, 16) = {65536.0f, 32.0f, 0.125f};
-    aovs.beauty = aovs.emission;
+    aovs.emission().at(16, 16) = {65536.0f, 32.0f, 0.125f};
+    aovs.beauty = aovs.emission();
     PostProcessConfig config;
     config.oidn_prefer_metal = false;
     const auto result = denoise_oidn_pipeline(aovs, config);
     if (!result) FAIL(result.error());
     for (size_t i = 0; i < result->pixel_count(); ++i) {
         for (size_t k = 0; k < 3; ++k)
-            REQUIRE(result->pixels()[i][k] == aovs.emission.pixels()[i][k]);
+            REQUIRE(result->pixels()[i][k] == aovs.emission().pixels()[i][k]);
     }
 }
 
@@ -257,15 +257,16 @@ TEST_CASE("OIDN sanitizes guides, lobes and emission without changing raw sample
     AovBuffers aovs(32, 32, true, true);
     aovs.albedo.fill({-1.0f, 0.5f, 2.0f});
     aovs.normal.fill({-3.0f, 4.0f, 0.0f});
-    aovs.diffuse.fill({0.0f, 0.25f, 0.5f});
-    aovs.specular.fill(Color3f(0.25f));
+    aovs.diffuse().fill({0.0f, 0.25f, 0.5f});
+    aovs.specular().fill(Color3f(0.25f));
     aovs.albedo.at(1, 1) = {nan, inf, -inf};
     aovs.normal.at(2, 2) = {inf, nan, 0.0f};
-    aovs.diffuse.at(3, 3) = {nan, -inf, -5.0f};
-    aovs.specular.at(4, 4) = {inf, -1.0f, nan};
-    aovs.emission.at(5, 5) = {-inf, nan, -2.0f};
+    aovs.diffuse().at(3, 3) = {nan, -inf, -5.0f};
+    aovs.specular().at(4, 4) = {inf, -1.0f, nan};
+    aovs.emission().at(5, 5) = {-inf, nan, -2.0f};
     for (size_t i = 0; i < aovs.beauty.pixel_count(); ++i)
-        aovs.beauty.pixels()[i] = aovs.diffuse.pixels()[i] + aovs.specular.pixels()[i] + aovs.emission.pixels()[i];
+        aovs.beauty.pixels()[i] =
+            aovs.diffuse().pixels()[i] + aovs.specular().pixels()[i] + aovs.emission().pixels()[i];
 
     PostProcessConfig config;
     config.oidn_prefer_metal = false;
@@ -285,17 +286,17 @@ TEST_CASE("OIDN sanitizes guides, lobes and emission without changing raw sample
     }
     REQUIRE(std::isnan(aovs.albedo.at(1, 1).r));
     REQUIRE(std::isinf(aovs.normal.at(2, 2).r));
-    REQUIRE(std::isnan(aovs.diffuse.at(3, 3).r));
-    REQUIRE(std::isinf(aovs.specular.at(4, 4).r));
+    REQUIRE(std::isnan(aovs.diffuse().at(3, 3).r));
+    REQUIRE(std::isinf(aovs.specular().at(4, 4).r));
 }
 
 TEST_CASE("Only diffuse and unsplit beauty guard isolated HDR spikes before blending", "[postprocess][oidn]") {
     if (!is_oidn_available()) SKIP("OpenImageDenoise disabled");
     AovBuffers aovs(64, 64, true, true);
-    aovs.diffuse.fill(Color3f(0.25f));
-    aovs.diffuse.at(16, 16) = Color3f(100000.0f);
-    aovs.diffuse.at(48, 48) = aovs.diffuse.at(49, 48) = Color3f(64.0f);
-    aovs.beauty = aovs.diffuse;
+    aovs.diffuse().fill(Color3f(0.25f));
+    aovs.diffuse().at(16, 16) = Color3f(100000.0f);
+    aovs.diffuse().at(48, 48) = aovs.diffuse().at(49, 48) = Color3f(64.0f);
+    aovs.beauty = aovs.diffuse();
     PostProcessConfig config;
     config.oidn_prefer_metal = false;
     config.denoise_use_aux = false;
@@ -313,7 +314,7 @@ TEST_CASE("Only diffuse and unsplit beauty guard isolated HDR spikes before blen
         REQUIRE(guarded->at(48, 48).r >= 32.0f);
         REQUIRE(guarded->at(49, 48).r >= 32.0f);
     }
-    REQUIRE(aovs.diffuse.at(16, 16).r == 100000.0f);
+    REQUIRE(aovs.diffuse().at(16, 16).r == 100000.0f);
     config.denoise_firefly_guard = false;
     const auto unguarded = denoise_oidn_pipeline(aovs, config);
     if (!unguarded) FAIL(unguarded.error());
@@ -327,13 +328,13 @@ TEST_CASE("Split OIDN preserves sharp glints and caustics that diffuse guarding 
     aovs.normal.fill({0.0f, 0.0f, 1.0f});
     aovs.first_albedo.fill(Color3f(0.5f));
     aovs.first_normal.fill({1.0f, 0.0f, 0.0f});
-    aovs.diffuse.fill(Color3f(0.25f));
-    aovs.specular.at(16, 16) = Color3f(128.0f);
-    aovs.caustic.at(32, 32) = Color3f(128.0f);
-    aovs.transmission.at(48, 48) = Color3f(128.0f);
+    aovs.diffuse().fill(Color3f(0.25f));
+    aovs.specular().at(16, 16) = Color3f(128.0f);
+    aovs.caustic().at(32, 32) = Color3f(128.0f);
+    aovs.transmission().at(48, 48) = Color3f(128.0f);
     for (size_t i = 0; i < aovs.beauty.pixel_count(); ++i)
-        aovs.beauty.pixels()[i] = aovs.diffuse.pixels()[i] + aovs.specular.pixels()[i] + aovs.caustic.pixels()[i] +
-                                  aovs.transmission.pixels()[i];
+        aovs.beauty.pixels()[i] = aovs.diffuse().pixels()[i] + aovs.specular().pixels()[i] +
+                                  aovs.caustic().pixels()[i] + aovs.transmission().pixels()[i];
 
     PostProcessConfig config;
     config.oidn_prefer_metal = false;
@@ -347,8 +348,8 @@ TEST_CASE("Split OIDN preserves sharp glints and caustics that diffuse guarding 
     REQUIRE(split->at(32, 32).r >= 104.0f);
     REQUIRE(split->at(48, 48).r >= 32.0f);
 
-    aovs.diffuse.at(32, 32) += aovs.caustic.at(32, 32);
-    aovs.caustic.fill(Color3f::black());
+    aovs.diffuse().at(32, 32) += aovs.caustic().at(32, 32);
+    aovs.caustic().fill(Color3f::black());
     const auto mixed = denoise_oidn_pipeline(aovs, config);
     if (!mixed) FAIL(mixed.error());
     REQUIRE(split->at(32, 32).r > 16.0f * mixed->at(32, 32).r);
@@ -375,6 +376,7 @@ TEST_CASE("Split OIDN adapts all filtered passes to valid per-pixel RSE", "[post
     config.denoise_blend = 0.8f;
     config.denoise_specular_blend = 0.6f;
     config.denoise_caustic_blend = 0.4f;
+    config.denoise_subsurface_blend = 0.5f;
     config.denoise_demodulate = false;
     auto check_pass = [&](Image& pass, float multiplier, float intermediate) {
         CAPTURE(multiplier, intermediate);
@@ -397,11 +399,12 @@ TEST_CASE("Split OIDN adapts all filtered passes to valid per-pixel RSE", "[post
         }
         pass.fill(Color3f::black());
     };
-    check_pass(aovs.specular, config.denoise_specular_blend, 0.085f);
-    check_pass(aovs.caustic, config.denoise_caustic_blend, 0.085f);
-    check_pass(aovs.diffuse, 1, 0.021f);
-    check_pass(aovs.transmission, 1, 0.021f);
-    check_pass(aovs.volume, 1, 0.021f);
+    check_pass(aovs.specular(), config.denoise_specular_blend, 0.085f);
+    check_pass(aovs.caustic(), config.denoise_caustic_blend, 0.085f);
+    check_pass(aovs.diffuse(), 1, 0.021f);
+    check_pass(aovs.transmission(), 1, 0.021f);
+    check_pass(aovs.subsurface(), config.denoise_subsurface_blend, 0.021f);
+    check_pass(aovs.volume(), 1, 0.021f);
 }
 
 TEST_CASE("Split OIDN binds each pass to its own geometry or color only", "[postprocess][oidn]") {
@@ -422,6 +425,7 @@ TEST_CASE("Split OIDN binds each pass to its own geometry or color only", "[post
     PostProcessConfig config;
     config.oidn_prefer_metal = false;
     config.denoise_specular_blend = config.denoise_caustic_blend = 1;
+    config.denoise_subsurface_blend = 1;
     config.denoise_demodulate = false;
     auto check_pass = [&](Image& pass, const Image* a, const Image* n) {
         pass = aovs.beauty;
@@ -433,12 +437,13 @@ TEST_CASE("Split OIDN binds each pass to its own geometry or color only", "[post
             REQUIRE(result->pixels()[i].r == Approx(expected->pixels()[i].r).margin(1e-5f));
         pass.fill(Color3f::black());
     };
-    check_pass(aovs.specular, &aovs.first_albedo, &aovs.first_normal);
-    check_pass(aovs.transmission, &aovs.albedo, &aovs.normal);
-    check_pass(aovs.caustic, nullptr, nullptr);
-    check_pass(aovs.volume, nullptr, nullptr);
+    check_pass(aovs.specular(), &aovs.first_albedo, &aovs.first_normal);
+    check_pass(aovs.transmission(), &aovs.albedo, &aovs.normal);
+    check_pass(aovs.caustic(), nullptr, nullptr);
+    check_pass(aovs.subsurface(), nullptr, nullptr);
+    check_pass(aovs.volume(), nullptr, nullptr);
     aovs.first_albedo = Image{};
-    check_pass(aovs.specular, nullptr, nullptr);
+    check_pass(aovs.specular(), nullptr, nullptr);
 }
 
 TEST_CASE("OIDN follows exposure unless an explicit HDR scale is supplied", "[postprocess][oidn]") {
@@ -473,9 +478,9 @@ TEST_CASE("Diffuse demodulation interpolates the divisor once before filtering",
     for (size_t i = 0; i < signal.pixel_count(); ++i) {
         signal.pixels()[i] = Color3f(rng.next_float());
         film.demod_weight[i] = 0.5f * float(i % 3);
-        film.diffuse.pixels()[i] = signal.pixels()[i] * (1 - 0.8f * film.demod_weight[i]);
+        film.diffuse().pixels()[i] = signal.pixels()[i] * (1 - 0.8f * film.demod_weight[i]);
     }
-    film.beauty = film.diffuse;
+    film.beauty = film.diffuse();
     PostProcessConfig cfg;
     cfg.oidn_prefer_metal = cfg.denoise_use_aux = false;
     cfg.denoise_demodulate = true;

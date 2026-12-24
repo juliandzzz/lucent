@@ -186,21 +186,26 @@ TEST_CASE("Scene compiler resolves assets, JSONC defaults, and distribution tabl
 
 TEST_CASE("Scene compiler validates split denoising controls", "[scene]") {
     const auto defaults = scene_from("{}");
-    CHECK_FALSE(defaults.default_denoise_rse_adaptive);
-    CHECK(defaults.default_denoise_specular_blend == 1.0f);
-    CHECK(defaults.default_denoise_caustic_blend == 1.0f);
+    CHECK_FALSE(defaults.default_postprocess.denoise_rse_adaptive);
+    CHECK(defaults.default_postprocess.denoise_specular_blend == 1.0f);
+    CHECK(defaults.default_postprocess.denoise_caustic_blend == 1.0f);
+    CHECK(defaults.default_postprocess.denoise_subsurface_blend == 1.0f);
 
     const auto custom = scene_from(R"({"postprocess": {
-        "denoise_rse_adaptive": true, "denoise_specular_blend": 0, "denoise_caustic_blend": 0.5
+        "denoise_rse_adaptive": true, "denoise_specular_blend": 0, "denoise_caustic_blend": 0.5,
+        "denoise_subsurface_blend": 0.4
     }})");
-    CHECK(custom.default_denoise_rse_adaptive);
-    CHECK(custom.default_denoise_specular_blend == 0);
-    CHECK(custom.default_denoise_caustic_blend == 0.5f);
+    CHECK(custom.default_postprocess.denoise_rse_adaptive);
+    CHECK(custom.default_postprocess.denoise_specular_blend == 0);
+    CHECK(custom.default_postprocess.denoise_caustic_blend == 0.5f);
+    CHECK(custom.default_postprocess.denoise_subsurface_blend == 0.4f);
 
     for (auto text :
          {R"({"postprocess":{"denoise_caustic_blend":-0.01}})", R"({"postprocess":{"denoise_caustic_blend":1.01}})",
           R"({"postprocess":{"denoise_caustic_blend":false}})", R"({"postprocess":{"denoise_specular_blend":1.01}})",
-          R"({"postprocess":{"denoise_rse_adaptive":1}})"}) {
+          R"({"postprocess":{"denoise_subsurface_blend":-0.01}})",
+          R"({"postprocess":{"denoise_subsurface_blend":1.01}})",
+          R"({"postprocess":{"denoise_subsurface_blend":false}})", R"({"postprocess":{"denoise_rse_adaptive":1}})"}) {
         CAPTURE(text);
         auto json = parse_json(text);
         REQUIRE(json);

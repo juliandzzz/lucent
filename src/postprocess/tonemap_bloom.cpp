@@ -3,21 +3,9 @@
 
 #include <algorithm>
 #include <cmath>
-#include <cctype>
 #include <vector>
 
 namespace lucent {
-
-ToneMapOperator parse_tonemap_operator(std::string_view name) noexcept {
-    auto is = [&](std::string_view key) {
-        return std::ranges::equal(name, key, [](unsigned char a, char b) { return std::tolower(a) == b; });
-    };
-    if (is("none")) return ToneMapOperator::None;
-    if (is("reinhard")) return ToneMapOperator::Reinhard;
-    if (is("agx")) return ToneMapOperator::AgX;
-    if (is("uncharted2")) return ToneMapOperator::Uncharted2;
-    return ToneMapOperator::ACES;
-}
 
 Image apply_bloom(const Image& hdr, float threshold, float intensity, uint32_t radius) {
     if (hdr.empty() || intensity <= 0.0f || radius == 0) return hdr;

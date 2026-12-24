@@ -1,6 +1,7 @@
 #pragma once
 
 // Shared binary layouts for C++23, Metal and CUDA.
+#include <lucent/core/aov_pass.h>
 #ifndef LU_HD
 #ifdef __CUDACC__
 #define LU_HD __host__ __device__
@@ -99,10 +100,10 @@ enum GpuMaterialType : lu_uint {
 
 LU_HD inline bool lu_principled_is_metal(float metallic) { return metallic > 0.5f; }
 
-// Rough metals and frosted glass terminate the guide, but do not become diffuse.
+// Rough metals, frosted glass, and subsurface dielectric coats terminate the guide, but do not become diffuse.
 LU_HD inline bool lu_aov_glossy(lu_uint type, float alpha, bool delta, float metallic) {
     return delta || type == MAT_CONDUCTOR || type == MAT_ROUGH_CONDUCTOR || type == MAT_ROUGH_DIELECTRIC ||
-           (type == MAT_PRINCIPLED && lu_principled_is_metal(metallic)) ||
+           type == MAT_SUBSURFACE || (type == MAT_PRINCIPLED && lu_principled_is_metal(metallic)) ||
            (alpha < 0.05f && (type == MAT_IRIDESCENT || type == MAT_WAVE_OPTICS));
 }
 
@@ -127,33 +128,63 @@ enum GpuAovPath : lu_uint {
     LU_AOV_SPECULAR,
     LU_AOV_TRANSMISSION,
     LU_AOV_DIFFUSE,
+    LU_AOV_SUBSURFACE,
     LU_AOV_VOLUME,
     LU_AOV_CAUSTIC
 };
 
 LU_HD inline GpuAovPath lu_aov_scatter(GpuAovPath path, bool glossy, bool transmitted) {
-    if (path == LU_AOV_SPECULAR || path == LU_AOV_TRANSMISSION || path == LU_AOV_VOLUME) return path;
+    if (path == LU_AOV_SPECULAR || path == LU_AOV_TRANSMISSION || path == LU_AOV_SUBSURFACE || path == LU_AOV_VOLUME)
+        return path;
     if (path == LU_AOV_DIFFUSE || path == LU_AOV_CAUSTIC) return glossy ? LU_AOV_CAUSTIC : LU_AOV_DIFFUSE;
     if (!glossy) return path == LU_AOV_CAMERA ? LU_AOV_DIFFUSE : LU_AOV_TRANSMISSION;
     if (!transmitted || path == LU_AOV_GLASS_FOUR) return LU_AOV_SPECULAR;
     return GpuAovPath(lu_uint(path) + 1u);
 }
 
+LU_HD inline GpuAovPath lu_aov_subsurface(GpuAovPath path) {
+    if (path == LU_AOV_CAMERA) return LU_AOV_SUBSURFACE;
+    if (path >= LU_AOV_GLASS_ONE && path <= LU_AOV_GLASS_FOUR) return LU_AOV_TRANSMISSION;
+    if (path == LU_AOV_CAUSTIC) return LU_AOV_DIFFUSE;
+    return path;
+}
+
+LU_HD inline GpuAovPass lu_aov_pass(GpuAovPath path) {
+    switch (path) {
+    case LU_AOV_CAMERA:
+        return LU_AOV_PASS_EMISSION;
+    case LU_AOV_VOLUME:
+        return LU_AOV_PASS_VOLUME;
+    case LU_AOV_DIFFUSE:
+        return LU_AOV_PASS_DIFFUSE;
+    case LU_AOV_SUBSURFACE:
+        return LU_AOV_PASS_SUBSURFACE;
+    case LU_AOV_CAUSTIC:
+        return LU_AOV_PASS_CAUSTIC;
+    case LU_AOV_TRANSMISSION:
+        return LU_AOV_PASS_TRANSMISSION;
+    default:
+        return LU_AOV_PASS_SPECULAR;
+    }
+}
+
 struct LU_ALIGN16 GpuSplitAov {
-    // diffuse.w and emission.w hold the first-albedo luminance sum and sum of squares.
-    lu_float4 diffuse, caustic, transmission, specular, volume, emission;
+    // passes[LU_AOV_PASS_DIFFUSE].w and passes[LU_AOV_PASS_EMISSION].w hold first-albedo luma sum & sum of squares.
+    lu_float4 passes[LU_AOV_PASS_COUNT];
     lu_float4 first_albedo, first_normal; // w = guide hit count and summed demodulation weight, respectively.
 };
-static_assert(sizeof(GpuSplitAov) == 128 && alignof(GpuSplitAov) == 16, "GpuSplitAov layout mismatch");
+static_assert(sizeof(GpuSplitAov) == (LU_AOV_PASS_COUNT + 2) * 16 && alignof(GpuSplitAov) == 16,
+              "GpuSplitAov layout mismatch");
 
 struct LU_ALIGN16 WfGuide {
     lu_float3 albedo, normal, first_albedo, first_normal, throughput;
     lu_uint flags; // bit 0: pending, bit 1: has_guide
-    lu_float3 diffuse, caustic, transmission, specular, volume, emission;
+    lu_float3 passes[LU_AOV_PASS_COUNT];
     GpuAovPath path;
     float demod_weight;
+    GpuAovPath sss_path;
 };
-static_assert(sizeof(WfGuide) == 144 && alignof(WfGuide) == 16, "WfGuide layout mismatch");
+static_assert(sizeof(WfGuide) == 160 && alignof(WfGuide) == 16, "WfGuide layout mismatch");
 
 // Path classification must agree at sampled vertices and unsampled connection cuts.
 LU_HD inline bool lu_specular_like(lu_uint type, float roughness) {

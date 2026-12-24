@@ -462,15 +462,17 @@ bool encode_wave(cudaStream_t stream, const Scene& s, const GpuRenderParams& p, 
             }
             return true;
         };
-        // Entry and exit shadows can write the same slot; never mix them in one dispatch.
+        // Entry NEE shadows must drain while guides[slot].path still classifies the coat hit,
+        // before wf_sss_step switches guides[slot].path = guides[slot].sss_path for exit NEE.
         if (!drain()) return false;
         if (has_sss(s)) {
             constexpr uint batches[] = {64u, 128u, 256u, 0u};
             for (uint pass = 0; pass < 4; ++pass) {
                 if (pass && !prepare(Walk, Walk)) return false;
-                LAUNCH(wf_sss_step, rare, threads, s, p, q.states.data, next, q.shadows.data, q.walks[pass & 1].data,
-                       q.walks[1 - (pass & 1)].data, queues, depth, make_uint2(pass == 0, batches[pass]),
-                       q.vol_states.data, q.shadow_media.data, q.shadow_meta.data, q.light_q.data, q.facet_work.data);
+                LAUNCH(wf_sss_step, rare, threads, s, p, q.guides.data, q.states.data, next, q.shadows.data,
+                       q.walks[pass & 1].data, q.walks[1 - (pass & 1)].data, queues, depth,
+                       make_uint2(pass == 0, batches[pass]), q.vol_states.data, q.shadow_media.data,
+                       q.shadow_meta.data, q.light_q.data, q.facet_work.data);
             }
             if (!prepare(Shadow, FacetQ) || !drain()) return false;
         }

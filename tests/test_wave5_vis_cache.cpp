@@ -82,7 +82,7 @@ double compare(const CompiledScene& scene, double target, bool check_guides = fa
         CHECK(same(serial.beauty, film.beauty));
         CHECK(same(serial.rse, film.rse));
         CHECK(film.first_albedo.at(0, 0).r == Approx(0.8).margin(1e-5));
-        CHECK(same(film.diffuse, film.beauty));
+        CHECK(same(film.diffuse(), film.beauty));
     }
     cfg.adaptive_threshold = 0;
     cfg.spp = epochs.base;

@@ -1013,7 +1013,6 @@ TEST_CASE("CPU vs Apple Metal numerical parity on Cornell Box", "[metal][parity]
     REQUIRE(gpu_mean == Catch::Approx(cpu_mean).epsilon(0.05));
     REQUIRE(mean_abs_err < 0.08);
 }
-#endif
 
 TEST_CASE("Apple Metal BDPT and LightTracer match CPU BDPT on Cornell Box, Bokeh (s=1,t=1), and Caustics",
           "[metal][bdpt][parity][wf-bdpt]") {
@@ -1266,3 +1265,4 @@ TEST_CASE("Metal SDF with procedural hair and >16-node trees match CPU", "[metal
     REQUIRE(brightness(gpu_large->beauty) > 0.05);
     CHECK(brightness(gpu_large->beauty) == Catch::Approx(brightness(cpu_large.beauty)).epsilon(0.03));
 }
+#endif

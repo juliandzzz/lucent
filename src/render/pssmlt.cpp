@@ -204,7 +204,7 @@ AovBuffers detail::render_nested_cpu(const AccelScene& accel, const RenderConfig
         for (size_t i = 0; i < result.beauty.pixel_count(); ++i) {
             const auto c = residual.pixels()[i];
             result.beauty.pixels()[i] += c;
-            if (result.has_split_aovs()) result.caustic.pixels()[i] += c;
+            if (result.has_split_aovs()) result.caustic().pixels()[i] += c;
         }
     }
     return result;

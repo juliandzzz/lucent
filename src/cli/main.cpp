@@ -57,6 +57,7 @@ void print_help() {
   --no-denoise-firefly-guard  Disable the denoiser firefly guard
   --denoise-specular-blend <B>  Specular blend multiplier (0 to 1, default: 1.0)
   --denoise-caustic-blend <B>   Caustic blend multiplier (0 to 1, default: 1.0)
+  --denoise-subsurface-blend <B>  Subsurface blend multiplier (0 to 1, default: 1.0)
   --no-denoise-rse-adaptive     Use fixed blend weights for all filtered passes
   --max-memory-mb <N>       OIDN memory budget in MB (0: default)
   --input-scale <S>         OIDN HDR input scale (0: follow exposure)
@@ -146,23 +147,7 @@ Result<Options> parse_options(CompiledScene& scene, std::span<char*> args) {
     render.mlt_chains = scene.default_mlt_chains;
     render.mlt_bootstrap = scene.default_mlt_bootstrap;
     render.mlt_large_step_prob = scene.default_mlt_large_step_prob;
-    post.tonemap = parse_tonemap_operator(scene.default_tonemap);
-    post.exposure = scene.default_exposure;
-    post.denoise = scene.default_denoise;
-    post.denoise_blend = scene.default_denoise_blend;
-    post.denoise_split_aovs = scene.default_denoise_split_aovs;
-    post.denoise_demodulate = scene.default_denoise_demodulate;
-    post.denoise_firefly_guard = scene.default_denoise_firefly_guard;
-    post.denoise_specular_blend = scene.default_denoise_specular_blend;
-    post.denoise_caustic_blend = scene.default_denoise_caustic_blend;
-    post.denoise_rse_adaptive = scene.default_denoise_rse_adaptive;
-    post.max_memory_mb = scene.default_max_memory_mb;
-    post.input_scale = scene.default_input_scale;
-    post.bloom = scene.default_bloom;
-    post.bloom_threshold = scene.default_bloom_threshold;
-    post.bloom_intensity = scene.default_bloom_intensity;
-    post.vignette = scene.default_vignette;
-    post.chromatic_aberration = scene.default_chromatic_aberration;
+    post = scene.default_postprocess;
 
     for (size_t i = 0; i < args.size(); ++i) {
         const std::string_view key = args[i];
@@ -254,6 +239,8 @@ Result<Options> parse_options(CompiledScene& scene, std::span<char*> args) {
             valid = blend_value(text, post.denoise_specular_blend);
         else if (key == "--denoise-caustic-blend")
             valid = blend_value(text, post.denoise_caustic_blend);
+        else if (key == "--denoise-subsurface-blend")
+            valid = blend_value(text, post.denoise_subsurface_blend);
         else if (key == "--max-memory-mb")
             valid = number(text, post.max_memory_mb) && post.max_memory_mb >= 0;
         else if (key == "--input-scale")
@@ -305,27 +292,19 @@ Result<void> save_linear(const AovBuffers& aovs, const Options& options) {
         if (auto saved = aovs.normal.save_exr(options.aov_prefix + "_normal.exr"); !saved) return saved;
         fmt::print("AOVs: {0}_albedo.exr, {0}_normal.exr\n", options.aov_prefix);
         if (aovs.has_split_aovs()) {
-            struct Pass {
-                std::string_view name;
-                const Image& image;
-            };
-            const Pass passes[] = {
-                {"first_albedo", aovs.first_albedo},
-                {"first_normal", aovs.first_normal},
-                {"diffuse", aovs.diffuse},
-                {"caustic", aovs.caustic},
-                {"transmission", aovs.transmission},
-                {"specular", aovs.specular},
-                {"volume", aovs.volume},
-                {"emission", aovs.emission},
-                {"rse", aovs.rse},
-            };
-            for (const auto& [name, image] : passes) {
-                if (image.width() != aovs.beauty.width() || image.height() != aovs.beauty.height()) continue;
+            auto save_pass = [&](std::string_view name, const Image& image) -> Result<void> {
+                if (image.width() != aovs.beauty.width() || image.height() != aovs.beauty.height()) return {};
                 const auto path = fmt::format("{}_{}.exr", options.aov_prefix, name);
                 if (auto saved = image.save_exr(path); !saved) return saved;
                 fmt::print("AOV: {}\n", path);
+                return {};
+            };
+            if (auto saved = save_pass("first_albedo", aovs.first_albedo); !saved) return saved;
+            if (auto saved = save_pass("first_normal", aovs.first_normal); !saved) return saved;
+            for (size_t k = 0; k < LU_AOV_PASS_COUNT; ++k) {
+                if (auto saved = save_pass(kSplitAovNames[k], aovs.split[k]); !saved) return saved;
             }
+            if (auto saved = save_pass("rse", aovs.rse); !saved) return saved;
         }
     }
     return {};
